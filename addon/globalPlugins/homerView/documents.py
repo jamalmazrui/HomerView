@@ -12,13 +12,15 @@ Each is shown in NVDA's browseable message window, which can be read like a
 document and searched, rather than spoken once and gone.
 """
 
+import os
+
 import addonHandler
 
 from . import output
 import ui
 
 from . import paths
-from .logger import homerLog, logSection
+from .logger import homerLog, logError, logSection
 
 addonHandler.initTranslation()
 
@@ -93,8 +95,20 @@ def openDocument(sKey):
                 title=sTitle, url=projectUrl))
             return
         if not service.isConnected():
-            # Translators: Reported when the browser is not running.
-            ui.message(_("Press Alt+Control+Shift+H first, so the document opens in HomerView"))
+            # IN YOUR USUAL BROWSER WHEN HOMERVIEW'S IS NOT RUNNING (28 November 2026, GitHub issue 6). From NVDA's Tools menu,
+            # with HomerView's Edge not started, ReadMe, User Guide and History did nothing but ask for the launch key
+            # -- a message spoken as the menu closed, which a person reported as "the quick start does not open". The
+            # document now opens in the default browser, and the message says where it went.
+            homerLog.info(f"Opening {sTitle} at {pathDocument} in the default browser, since HomerView's is not running")
+            try:
+                os.startfile(str(pathDocument))
+            except OSError:
+                logError(f"{sTitle} could not be opened in the default browser")
+                # Translators: Reported when a document could not be opened at all.
+                ui.message(_("{title} could not be opened. It is at {path}").format(title=sTitle, path=pathDocument))
+                return
+            # Translators: Reported when a document opens in the usual browser.
+            ui.message(_("{title} opened in your usual browser").format(title=sTitle))
             return
         homerLog.info(f"Opening {sTitle} at {pathDocument}")
         service.openReportPage(pathDocument.as_uri())

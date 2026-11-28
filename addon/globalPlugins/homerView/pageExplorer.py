@@ -175,7 +175,6 @@ analysisScript = r"""(() => {
                 });
             }
         }
-        }
     }
     for (const elDialog of Array.from(document.querySelectorAll("[role=dialog],[role=alertdialog],dialog"))) {
         if (visible(elDialog)) {
@@ -359,9 +358,13 @@ def visualNotes(dPage):
             f"alternative text at all, so {verb(iCount, 'its', 'their')} content is unavailable."
         )
     if dPage.get("autoplay"):
+        # NO STRING INSIDE AN F-STRING IN ITS OWN QUOTE MARK (28 November 2026): NVDA 2025 runs Python 3.11, which cannot read
+        # f"{dPage.get("autoplay")}", so the whole add-on failed to load there (GitHub issue 4).
+        # A COUNT, NOT THE LIST: the line gave the list itself where it meant how many, "['video'] media elements".
+        iAutoplay = len(asList(dPage.get("autoplay")))
         lNotes.append(
-            f"{asList(dPage.get("autoplay"))} media {plural(asList(dPage.get("autoplay")), 'element')} "
-            f"{verb(asList(dPage.get("autoplay")), 'is', 'are')} set to play automatically, which may talk "
+            f"{iAutoplay} media {plural(iAutoplay, 'element')} "
+            f"{verb(iAutoplay, 'is', 'are')} set to play automatically, which may talk "
             "over speech."
         )
     lLive = asList(dPage.get("liveRegions"))
@@ -474,7 +477,8 @@ def buildSummaryHtml(dPage):
     if dPage.get("fields"):
         lOverview.append(f"{dPage['fields']} form {plural(dPage['fields'], 'field')}")
     if dPage.get("tables"):
-        lOverview.append(f"{len(asList(dPage.get("tables")))} {plural(len(asList(dPage.get("tables"))), 'table')}")
+        iTables = len(asList(dPage.get("tables")))
+        lOverview.append(f"{iTables} {plural(iTables, 'table')}")
     if dPage.get("images"):
         lOverview.append(f"{dPage['images']} {plural(dPage['images'], 'image')}")
     lParts.append("<h2>Overview</h2>")

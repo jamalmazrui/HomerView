@@ -32,6 +32,10 @@ if not "%arguments%"=="%arguments:-bQuiet=%" (
     set "bQuiet=1"
     set "arguments=%arguments:-bQuiet=%"
 )
+rem AN UNINSTALL IS ALWAYS QUIET (28 November 2026, GitHub issue 5). The uninstaller runs this hidden; a removal called
+rem without -bQuiet waited at the closing prompt for a key nobody could press, and the uninstaller hung with it.
+if not "%arguments%"=="%arguments:-bUninstall=%" set "bQuiet=1"
+if not "%arguments%"=="%arguments:-bNvdaRemove=%" set "bQuiet=1"
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installJawsScripts.ps1" %arguments%
 set exitCode=%errorlevel%

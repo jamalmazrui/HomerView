@@ -183,11 +183,26 @@ def enginePdfText(sSource, sTo, sOut):
     open(sOut, "w", encoding="utf-8-sig", newline="\r\n").write("\n\n".join(lsPages) + "\n")
 
 
+def joinLines(lsLines):
+    """A paragraph's lines as one: a word broken at a line's end by a hyphen is whole again (kit 1.309.0), since
+    "refrigera- tor" is read as two words that are not words. A compound that happened to break at its own hyphen
+    loses the hyphen, the lesser harm."""
+    sText = ""
+    for sLine in lsLines:
+        if re.search(r"[A-Za-z]-$", sText) and re.match(r"[a-z]", sLine): sText = sText[:-1] + sLine
+        else: sText = (sText + " " + sLine) if sText else sLine
+    return sText
+
+
 def enginePdfStructure(sSource, sTo, sOut):
     """Lines with their type sizes; the commonest size is the body, and larger sizes
     become headings, the largest level 1. Nothing is guessed beyond the sizes."""
     from pdfminer.high_level import extract_pages
     from pdfminer.layout import LTTextContainer, LTTextLine, LTChar
+    # pdfminer's warnings about a PDF's odd fonts and images went to the console a line each (kit 1.309.0), hundreds for a
+    # collection, burying the progress lines; they say nothing a reader of the result needs.
+    import logging
+    logging.getLogger("pdfminer").setLevel(logging.ERROR)
     lLines = []
     for oPage in extract_pages(sSource):
         for oBox in oPage:
@@ -206,13 +221,25 @@ def enginePdfStructure(sSource, sTo, sOut):
     lnHeadings = sorted([n for n in dCount if n > nBody + 0.5], reverse=True)[:4]
     lsOut, lsPara = [], []
     def flush():
-        if lsPara: lsOut.append(" ".join(lsPara)); lsOut.append(""); lsPara.clear()
+        if lsPara: lsOut.append(joinLines(lsPara)); lsOut.append(""); lsPara.clear()
+    # ONE HEADING, HOWEVER MANY LINES (kit 1.309.0). A heading set in large type often wraps, and each line came out
+    # a heading of its own: "## Does it cost anything to become an" and then "## EN?". Lines of one heading size with
+    # nothing between them are one heading.
+    sLastHeading = ""
     for sText, nSize in lLines:
         if not sText: flush(); continue
         if nSize in lnHeadings and len(sText) < 160:
-            flush(); lsOut.append("#" * (lnHeadings.index(nSize) + 1) + " " + sText); lsOut.append("")
+            sMark = "#" * (lnHeadings.index(nSize) + 1) + " "
+            flush()
+            if lsOut and lsOut[-1] == "" and len(lsOut) >= 2 and lsOut[-2] == sLastHeading and sLastHeading.startswith(sMark) and not sLastHeading.startswith(sMark + "#"):
+                lsOut[-2] = sLastHeading = sLastHeading + " " + sText
+            else:
+                lsOut.append(sMark + sText); lsOut.append(""); sLastHeading = lsOut[-2]
+        elif re.match("^[\u2022\u25aa\u25a0\u25cf\u25e6\uf0b7\u27a2]\\s*\\S", sText):
+            # A BULLET STARTS A LIST ITEM (kit 1.309.0): it had run into the paragraph before it, its bullet among the words.
+            flush(); lsPara.append("- " + re.sub("^[\u2022\u25aa\u25a0\u25cf\u25e6\uf0b7\u27a2]\\s*", "", sText)); sLastHeading = ""
         else:
-            lsPara.append(sText)
+            lsPara.append(sText); sLastHeading = ""
     flush()
     open(sOut, "w", encoding="utf-8-sig", newline="\r\n").write("\n".join(lsOut).strip() + "\n")
 

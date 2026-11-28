@@ -1,6 +1,14 @@
 ﻿
 
 
+## 28 November 2026 -- Fixes for issues reported on GitHub
+
+- **HomerView loads on NVDA 2025 again.** NVDA 2025 runs an older Python, which could not read two lines of the page explorer, so the add-on did not load at all (issue 4). The lines are rewritten, and the build now checks every add-on file against that Python, so it cannot happen again. One of the lines also said a list where it meant a number: the page summary now says "2 media elements are set to play automatically".
+- **Page Explorer, Y, works again.** A stray brace in the script it sends to the page meant the script never ran, on any page (issue 3). Kelly Ford found it in pull request 2, which was closed without being merged; the brace is now gone, and the build now checks that every script HomerView sends to a page parses.
+- **Uninstalling no longer hangs.** Removing the JAWS scripts ended with "Press any key", in a window nobody could see, so the uninstaller waited forever (issue 5). An uninstall never waits for a key now.
+- **ReadMe, User Guide and History open from NVDA's Tools menu** even before HomerView's browser is started, in your usual browser (issue 6). They used to do nothing but ask for the launch key.
+- **Error 740 is explained.** When Microsoft Edge is set to run as administrator, Windows will not let NVDA start it. HomerView now says so and says which box to clear, instead of a bare error number (issue 1).
+
 ## 24 November 2026 -- Hotkey Summary has no key, and the quick start's help keys are right
 
 - **Hotkey Summary has no key,** as in DbDo, EdSharp and FileDir. Alt+Shift+H is not a general key in the Homer Suite, since a dialog's Help button takes it. The Alternate Menu, Alt+F10, finds Hotkey Summary by name, with both screen readers. The key file, the NVDA command table, the JAWS key map and the JAWS scripts' own help text, the guide, the developer notes, the start page, the window HomerView opens with, the JAWS install messages, the tutorials and the generated documents all say so. That first window also said Alt+Insert+F10 for the menu; it says Alt+F10.

@@ -502,8 +502,11 @@ FileName: "{cmd}"; \
 ; deletes that folder a moment later -- so a removal that went wrong would erase
 ; the only record of how. The removal log goes to the temporary folder instead,
 ; where it outlives the program and can still be sent.
+; -bQuiet (28 November 2026, GitHub issue 5: "the uninstall progress dialog seems to stay on for ever"). Without it the script
+; ended in "Press any key to close this window" -- in a hidden window, where no key can reach it -- and the uninstaller
+; waited for it until Task Manager ended it. The add-on's removal below always had -bQuiet; this one never did.
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
-  Parameters: "-bUninstall -pathLogFile ""{%TEMP}\HomerViewUninstall.log"""; \
+  Parameters: "-bUninstall -bQuiet -pathLogFile ""{%TEMP}\HomerViewUninstall.log"""; \
   WorkingDir: "{app}"; \
   Flags: runhidden waituntilterminated skipifdoesntexist; \
   RunOnceId: "RemoveJawsScripts"

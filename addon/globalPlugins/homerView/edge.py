@@ -524,7 +524,22 @@ class EdgeManager:
         ])
         homerLog.info(f"Sign-in and sync allowed: {bAllowSignIn}")
         homerLog.info(f"Edge command line: {lArguments}")
-        self.process = subprocess.Popen(lArguments, close_fds=True)
+        # ERROR 740, SAID PLAINLY (28 November 2026, GitHub issue 1). Windows refuses to start a program marked to run as
+        # administrator from one that is not, and NVDA is not: "Run this program as an administrator" ticked on
+        # msedge.exe's Compatibility tab gave a bare "[WinError 740] The requested operation requires elevation". The
+        # person is now told what Windows means and what to change; nothing is started elevated behind their back.
+        try:
+            self.process = subprocess.Popen(lArguments, close_fds=True)
+        except OSError as oError:
+            if getattr(oError, "winerror", None) == 740:
+                homerLog.error(f"Edge needs elevation (WinError 740): {lArguments[0]}")
+                raise RuntimeError(
+                    "Windows says Microsoft Edge must run as administrator, and NVDA does not, so HomerView cannot "
+                    "start it. In File Explorer, open the Properties of " + str(lArguments[0]) + ", and on the "
+                    "Compatibility tab clear Run this program as an administrator, then also under Change settings "
+                    "for all users. Then press the HomerView key again."
+                ) from oError
+            raise
         self.iProcessId = self.process.pid
         self.recordBrowserProcess()
         self.bLauncherExited = False

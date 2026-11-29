@@ -930,7 +930,7 @@ sIn, sOut = sys.argv[1], sys.argv[2]
 lsTypes = ['BLOB', 'BOOLEAN', 'INTEGER', 'NUMERIC', 'REAL', 'TEXT', 'BLOBDOCX', 'BLOBEPUB', 'BLOBGIF', 'BLOBJPG', 'BLOBM4A', 'BLOBMP3', 'BLOBMP4', 'BLOBOGG', 'BLOBPDF', 'BLOBPNG', 'BLOBPPTX', 'BLOBWAV', 'BLOBWEBM', 'BLOBWEBP', 'BLOBXLSX', 'BLOBZIP', 'TEXTCSV', 'TEXTDBDO', 'TEXTEMAIL', 'TEXTHTML', 'TEXTICS', 'TEXTINIX', 'TEXTJSCRIPT', 'TEXTJSON', 'TEXTLINE', 'TEXTM3U', 'TEXTMARKDOWN', 'TEXTMEMO', 'TEXTPATH', 'TEXTPHONE', 'TEXTSQL', 'TEXTSRT', 'TEXTSVG', 'TEXTTIME', 'TEXTTSV', 'TEXTURL', 'TEXTVCAL', 'TEXTVCARD', 'TEXTVTT', 'TEXTXML']  # Homer.ColumnTypes, 5 November 2026
 lsKinds = ['affiliated_with', 'located_at', 'member_of', 'part_of', 'related_to']
 lsHousekeeping = ['added', 'edited', 'look', 'prime', 'marked']
-dIrregular = {'people': 'person', 'children': 'child', 'men': 'man', 'women': 'woman', 'data': 'data'}
+dIrregular = {'people': 'person', 'children': 'child', 'criteria': 'criterion', 'men': 'man', 'women': 'woman', 'data': 'data'}
 def decode(ab):
     for sCodec in ('utf-8-sig', 'cp1252'):
         try: return ab.decode(sCodec)

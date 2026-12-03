@@ -39,7 +39,9 @@ Nothing here raises. Saying something to nobody is not an error.
 
 import ctypes
 import os
+import re
 import sys
+import time
 
 lsNvdaDllNames = ["nvdaControllerClient.dll", "nvdaControllerClient64.dll"]
 sJawsProgId = "FreedomSci.JawsApi"
@@ -51,6 +53,83 @@ sLastPath = ""
 _dllNvda = None
 _bNvdaProbed = False
 _oJaws = None
+
+
+# --- timing (kit 1.362.0) ----------------------------------------------------------
+# The same policy as the C# kit's Homer.Timing in Say.cs, where the research behind it is written up: one double-press
+# window for every key (the longest of half a second, Windows' double-click time and NVDA's own multiple key press
+# timeout, capped at 2 seconds), and spoken progress that backs off -- every 5 seconds for the first half minute, then
+# 10 until two minutes, then 30. The start is said at once and the end is always said.
+
+iMultiPressCeilingMs, iMultiPressFloorMs = 2000, 500
+iProgressFirstSeconds, iProgressLongSeconds, iProgressMiddleSeconds = 5, 30, 10
+iProgressLongAfter, iProgressMiddleAfter = 120, 30
+_iMultiPress = 0
+
+
+def _nvdaMultiPressMs():
+    """NVDA's multiPressTimeout from an installed NVDA's nvda.ini, or 0."""
+    sIni = os.path.join(os.environ.get("APPDATA", ""), "nvda", "nvda.ini")
+    if not os.environ.get("APPDATA") or not os.path.isfile(sIni): return 0
+    bKeyboard = False
+    with open(sIni, encoding="utf-8", errors="replace") as f:
+        for sRaw in f:
+            sLine = sRaw.strip()
+            if sLine.startswith("["):
+                bKeyboard = sLine.lower() == "[keyboard]"
+                continue
+            oMatch = re.match(r"(?i)multiPressTimeout\s*=\s*(\d+)", sLine) if bKeyboard else None
+            if oMatch: return int(oMatch.group(1))
+    return 0
+
+
+def multiPressMs():
+    """The window, in milliseconds, within which a second press of the same key is a double press."""
+    global _iMultiPress
+    if _iMultiPress: return _iMultiPress
+    iWindows, iNvda = 0, 0
+    try: iWindows = ctypes.windll.user32.GetDoubleClickTime()
+    except Exception: pass
+    try: iNvda = _nvdaMultiPressMs()
+    except Exception: pass
+    _iMultiPress = min(iMultiPressCeilingMs, max(iMultiPressFloorMs, iWindows, iNvda))
+    return _iMultiPress
+
+
+def pressTick():
+    """When Windows queued the key being handled, in milliseconds on GetTickCount's clock; now, if unknown."""
+    try:
+        iNow = ctypes.windll.kernel32.GetTickCount() & 0xFFFFFFFF
+        iQueued = ctypes.windll.user32.GetMessageTime() & 0xFFFFFFFF
+        if iQueued and 0 <= (iNow - iQueued) & 0xFFFFFFFF < 5000: return iQueued
+        return iNow
+    except Exception:
+        return int(time.monotonic() * 1000)
+
+
+def progressGapSeconds(nElapsed):
+    """The least time between spoken progress lines, nElapsed seconds into the work."""
+    if nElapsed < iProgressMiddleAfter: return iProgressFirstSeconds
+    if nElapsed < iProgressLongAfter: return iProgressMiddleSeconds
+    return iProgressLongSeconds
+
+
+class ProgressPacer:
+    """One per long task: ask due() at each step; when true, speak or print a line and call said()."""
+
+    def __init__(self):
+        self.nStart = time.monotonic()
+        self.nLastSaid = 0.0
+
+    def elapsed(self):
+        return time.monotonic() - self.nStart
+
+    def due(self):
+        nNow = self.elapsed()
+        return nNow - self.nLastSaid >= progressGapSeconds(nNow)
+
+    def said(self):
+        self.nLastSaid = self.elapsed()
 
 
 # --- the entry points -----------------------------------------------------------

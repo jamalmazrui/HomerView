@@ -57,15 +57,20 @@ import wx
 # Control+Slash says where you are in every Lbc dialog of every Homer app (it was Alt+Shift+Slash until the C# Lbc moved
 # on 9 November 2026, and this copy did not follow until kit 1.260.0): once, the dialog,
 # what it is for and the control with focus; twice, every control and what it holds; three times, the keys. Shift+F1
-# says what a control does: once a sentence, twice its whole tip, three times its keys. A press within 1.2 seconds of
-# the last press of the same key counts as the next, up to three. The C# Lbc's LbcHints holds the same rules.
+# says what a control does: once a sentence, twice its whole tip, three times its keys. A press within the kit's
+# double-press window (say.multiPressMs, kit 1.362.0; 1.2 seconds of its own before) of the last press of the same key
+# counts as the next, up to three, timed from when Windows queued the key. The C# Lbc's LbcHints holds the same rules.
 dPress = {"sKey": "", "nAt": 0.0, "iCount": 0}
 
 
 def pressCount(sKey):
     """How many times in a row this key has been pressed, up to three."""
-    nNow = time.monotonic()
-    if sKey == dPress["sKey"] and nNow - dPress["nAt"] <= 1.2:
+    try:
+        from . import say as sayModule
+    except ImportError:
+        import say as sayModule
+    nNow = sayModule.pressTick() / 1000.0
+    if sKey == dPress["sKey"] and 0 <= nNow - dPress["nAt"] <= sayModule.multiPressMs() / 1000.0:
         dPress["iCount"] = min(dPress["iCount"] + 1, 3)
     else:
         dPress["iCount"] = 1

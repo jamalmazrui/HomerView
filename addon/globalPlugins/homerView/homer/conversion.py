@@ -927,7 +927,7 @@ sIn, sOut = sys.argv[1], sys.argv[2]
 # A DATABASE IN DBDO'S FORM (kit 1.91.0, the homer-db skill): a plural lower-case table named for the
 # file, <singular>_id, added and edited, the data fields, notes, tags, url, look, prime and marked in
 # that order, the edited and maps triggers, a unique prime index, and DbDo's defs and maps (no views table, retired 4 November 2026).
-lsTypes = ['BLOB', 'BOOLEAN', 'INTEGER', 'NUMERIC', 'REAL', 'TEXT', 'BLOBDOCX', 'BLOBEPUB', 'BLOBGIF', 'BLOBJPG', 'BLOBM4A', 'BLOBMP3', 'BLOBMP4', 'BLOBOGG', 'BLOBPDF', 'BLOBPNG', 'BLOBPPTX', 'BLOBWAV', 'BLOBWEBM', 'BLOBWEBP', 'BLOBXLSX', 'BLOBZIP', 'TEXTCSV', 'TEXTDBDO', 'TEXTEMAIL', 'TEXTHTML', 'TEXTICS', 'TEXTINIX', 'TEXTJSCRIPT', 'TEXTJSON', 'TEXTLINE', 'TEXTM3U', 'TEXTMARKDOWN', 'TEXTMEMO', 'TEXTPATH', 'TEXTPHONE', 'TEXTSQL', 'TEXTSRT', 'TEXTSVG', 'TEXTTIME', 'TEXTTSV', 'TEXTURL', 'TEXTVCAL', 'TEXTVCARD', 'TEXTVTT', 'TEXTXML']  # Homer.ColumnTypes, 5 November 2026
+lsTypes = ['BLOB', 'INTEGER', 'NUMERIC', 'REAL', 'TEXT', 'BLOBDOCX', 'BLOBEPUB', 'BLOBGIF', 'BLOBJPG', 'BLOBM4A', 'BLOBMP3', 'BLOBMP4', 'BLOBOGG', 'BLOBPDF', 'BLOBPNG', 'BLOBPPTX', 'BLOBWAV', 'BLOBWEBM', 'BLOBWEBP', 'BLOBXLSX', 'BLOBZIP', 'INTEGERBOOL', 'TEXTCSV', 'TEXTDATE', 'TEXTDBDO', 'TEXTEMAIL', 'TEXTHTML', 'TEXTICS', 'TEXTINIX', 'TEXTJSCRIPT', 'TEXTJSON', 'TEXTLINE', 'TEXTM3U', 'TEXTMARKDOWN', 'TEXTMEMO', 'TEXTPATH', 'TEXTPHONE', 'TEXTSQL', 'TEXTSRT', 'TEXTSVG', 'TEXTTIME', 'TEXTTSV', 'TEXTURL', 'TEXTVCAL', 'TEXTVCARD', 'TEXTVTT', 'TEXTXML']  # Homer.ColumnTypes, 5 November 2026
 lsKinds = ['affiliated_with', 'located_at', 'member_of', 'part_of', 'related_to']
 lsHousekeeping = ['added', 'edited', 'look', 'prime', 'marked']
 dIrregular = {'people': 'person', 'children': 'child', 'criteria': 'criterion', 'men': 'man', 'women': 'woman', 'data': 'data'}
@@ -971,7 +971,7 @@ def standardTable(oDb, sTable, lsData, dTypes, lsLook, bMaps):
     # which differ for every record or between databases, when any other field is left.
     lsColumns += ['notes TEXTMARKDOWN', 'tags TEXTMEMO', 'url TEXTLINE']
     lsPrime = [s for s in lsData if not (s.lower() == 'id' or s.lower().endswith('_id'))] or lsData
-    lsColumns += ['look TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsLook, ' | ', True), 'prime TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsPrime, '|', False), 'marked INTEGER NOT NULL DEFAULT 0']
+    lsColumns += ['look TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsLook, ' | ', True), 'prime TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsPrime, '|', False), 'marked INTEGERBOOL NOT NULL DEFAULT 0']
     oDb.execute('CREATE TABLE %s (%s)' % (q(sTable), ', '.join(lsColumns)))
     lsWatched = lsData + ['notes', 'tags']
     oDb.execute('CREATE TRIGGER %s AFTER UPDATE OF %s ON %s FOR EACH ROW WHEN %s BEGIN UPDATE %s SET edited = CURRENT_TIMESTAMP WHERE %s = NEW.%s; END'
@@ -1003,18 +1003,18 @@ if open(sIn, 'rb').read(16) != b'SQLite format 3\x00':
     if os.path.exists(sOut): os.remove(sOut)
     oDb = sqlite3.connect(sOut)
     oDb.execute('CREATE TABLE defs (def_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
-        'src TEXTLINE, tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTLINE, '
+        'tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, pattern TEXTLINE, src TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTLINE, '
         "look TEXT GENERATED ALWAYS AS (rtrim(iif(tbl IS NOT NULL AND length(tbl)>0, tbl || ' | ', '') || iif(fld IS NOT NULL AND length(fld)>0, fld || ' | ', '') || iif(val IS NOT NULL AND length(val)>0, val || ' | ', ''), ' | ')) STORED, "
-        "prime TEXT GENERATED ALWAYS AS (coalesce(src,'') || '|' || coalesce(tbl,'') || '|' || coalesce(fld,'') || '|' || coalesce(val,'')) STORED, marked INTEGER NOT NULL DEFAULT 0)")
+        "prime TEXT GENERATED ALWAYS AS (coalesce(src,'') || '|' || coalesce(tbl,'') || '|' || coalesce(fld,'') || '|' || coalesce(val,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)")
     oDb.execute('CREATE UNIQUE INDEX idx_defs_prime ON defs (prime)')
     oDb.execute('CREATE TABLE maps (map_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
         'tbl1 TEXTLINE, prime1 TEXTLINE, kind TEXTLINE, tbl2 TEXTLINE, prime2 TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, '
         "look TEXT GENERATED ALWAYS AS (coalesce(tbl1,'') || ' ' || coalesce(prime1,'') || ' | ' || coalesce(kind,'') || ' | ' || coalesce(tbl2,'') || ' ' || coalesce(prime2,'')) STORED, "
-        "prime TEXT GENERATED ALWAYS AS (coalesce(tbl1,'') || '|' || coalesce(prime1,'') || '|' || coalesce(kind,'') || '|' || coalesce(tbl2,'') || '|' || coalesce(prime2,'')) STORED, marked INTEGER NOT NULL DEFAULT 0)")
+        "prime TEXT GENERATED ALWAYS AS (coalesce(tbl1,'') || '|' || coalesce(prime1,'') || '|' || coalesce(kind,'') || '|' || coalesce(tbl2,'') || '|' || coalesce(prime2,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)")
     oDb.execute('CREATE UNIQUE INDEX idx_maps_prime ON maps (prime)')
     oDb.execute('CREATE INDEX idx_maps_1 ON maps (tbl1, prime1)')
     oDb.execute('CREATE INDEX idx_maps_2 ON maps (tbl2, prime2)')
-    for sOwn, sOwnId, lsOwn in (('defs', 'def_id', ['src', 'tbl', 'fld', 'val', 'ordinal', 'descrip', 'url', 'notes', 'tags']), ('maps', 'map_id', ['tbl1', 'prime1', 'kind', 'tbl2', 'prime2', 'notes', 'tags'])):
+    for sOwn, sOwnId, lsOwn in (('defs', 'def_id', ['tbl', 'fld', 'val', 'ordinal', 'descrip', 'pattern', 'src', 'notes', 'tags', 'url']), ('maps', 'map_id', ['tbl1', 'prime1', 'kind', 'tbl2', 'prime2', 'notes', 'tags'])):
         oDb.execute('CREATE TRIGGER %s AFTER UPDATE OF %s ON %s FOR EACH ROW WHEN %s BEGIN UPDATE %s SET edited = CURRENT_TIMESTAMP WHERE %s = NEW.%s; END'
             % (q('trg_' + sOwn + '_edited'), ', '.join(lsOwn), sOwn, ' OR '.join('OLD.%s IS NOT NEW.%s' % (s, s) for s in lsOwn), sOwn, sOwnId, sOwnId))
     lsSeeds = [('DbDo', '*', 'type', s) for s in lsTypes] + [('DbDo', 'maps', 'kind', s) for s in lsKinds]
@@ -1061,7 +1061,7 @@ import xml.etree.ElementTree as ET
 sIn, sOut = sys.argv[1], sys.argv[2]
 sOutType = os.path.splitext(sOut[:-5] if sOut.lower().endswith('.part') else sOut)[1].lstrip('.').lower()
 sInType = os.path.splitext(sIn)[1].lstrip('.').lower()
-dColumns = {'vcf': ['Name', 'Given', 'Family', 'Organization', 'Title', 'Email', 'Phone', 'Mobile', 'Address', 'Web', 'Birthday', 'Note'],
+dColumns = {'vcf': ['Name', 'Prefix', 'Given', 'Middle', 'Family', 'Organization', 'Title', 'Email', 'Phone', 'Mobile', 'Address', 'Web', 'Birthday', 'Note'],
             'ics': ['Summary', 'Start', 'End', 'Location', 'Description', 'Web', 'Organizer', 'Repeats', 'Id'],
             'playlist': ['Title', 'Location', 'Seconds'],
             'opml': ['Title', 'Feed', 'Site', 'Group'],
@@ -1075,7 +1075,11 @@ dAliases = {'name': 'Name', 'full name': 'Name', 'fn': 'Name', 'display name': '
             'subject': 'Summary', 'event': 'Summary', 'starts': 'Start', 'begin': 'Start', 'ends': 'End', 'finish': 'End',
             'where': 'Location', 'details': 'Description', 'rrule': 'Repeats', 'uid': 'Id', 'file': 'Location', 'path': 'Location',
             'duration': 'Seconds', 'length': 'Seconds', 'xmlurl': 'Feed', 'feed url': 'Feed', 'htmlurl': 'Site', 'category': 'Group',
-            'from': 'Start', 'to': 'End', 'caption': 'Text', 'line': 'Text'}
+            'from': 'Start', 'to': 'End', 'caption': 'Text', 'line': 'Text',
+            # DbDo's field names, underscores read as spaces (1.354.0): ContactTrail's contacts and RadioTrail's stations.
+            'middle name': 'Middle', 'enterprise': 'Organization', 'employer': 'Organization', 'job': 'Title',
+            'business email': 'Email', 'personal email': 'Email', 'office phone': 'Phone', 'home phone': 'Phone',
+            'wireless phone': 'Mobile', 'date of birth': 'Birthday', 'stream url': 'Location', 'honorific': 'Prefix'}
 def base(s):
     return re.split(r'[\\/]', s.rstrip('/\\'))[-1] or s
 def seconds(n):
@@ -1140,7 +1144,7 @@ def readRecords():
                 if sName == 'FN': d['Name'] = sValue
                 elif sName == 'N':
                     lN = (sValue.split(';') + [''] * 5)[:5]
-                    d['Family'], d['Given'] = lN[0], lN[1]
+                    d['Family'], d['Given'], d['Middle'], d['Prefix'] = lN[0], lN[1], lN[2], lN[3]
                 elif sName == 'ORG': d['Organization'] = sValue.replace(';', ', ').strip(', ')
                 elif sName == 'TITLE': d['Title'] = sValue
                 elif sName == 'EMAIL': lEmails.append(sValue)
@@ -1223,10 +1227,24 @@ def readRecords():
 def readTable():
     lAll = [r for r in csv.reader(io.StringIO(decode(open(sIn, 'rb').read()))) if any(c.strip() for c in r)]
     if not lAll: raise SystemExit('the table is empty')
-    lHeads = [dAliases.get(h.strip().lower(), h.strip()) for h in lAll[0]]
+    lRaw = [h.strip().lower().replace('_', ' ') for h in lAll[0]]
+    # A TABLE WITH BOTH title AND job (1.354.0), as DbDo's contact pattern has, keeps the person's job in job, so its
+    # title is the honorific (Dr., Ms.), which a card writes before the given name.
+    dHere = dict(dAliases)
+    if 'job' in lRaw: dHere['title'] = 'Prefix'
+    lHeads = [dHere.get(h, s.strip()) for h, s in zip(lRaw, lAll[0])]
     lKnown = {c.lower(): c for l in dColumns.values() for c in l}
     lHeads = [lKnown.get(h.lower(), h) for h in lHeads]
-    return [dict(zip(lHeads, (r + [''] * len(lHeads))[:len(lHeads)])) for r in lAll[1:]]
+    lRows = []
+    for r in lAll[1:]:
+        d = {}
+        for sHead, sValue in zip(lHeads, (r + [''] * len(lHeads))[:len(lHeads)]):
+            sValue = sValue.strip()
+            # Two columns for one part (business and personal email): both kept, a blank never replacing a value.
+            if d.get(sHead) and sValue and sHead in ('Email', 'Phone'): d[sHead] += '; ' + sValue
+            elif sValue or sHead not in d: d[sHead] = d.get(sHead) or sValue
+        lRows.append(d)
+    return lRows
 def writeRecords(lRows):
     sKind = dKind[sOutType]
     lOut = []
@@ -1235,7 +1253,11 @@ def writeRecords(lRows):
         for d in lRows:
             sName = d.get('Name', '') or (d.get('Given', '') + ' ' + d.get('Family', '')).strip() or d.get('Organization', '')
             if not sName: continue
-            lCard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + escape(sName), 'N:' + escape(d.get('Family', '')) + ';' + escape(d.get('Given', '')) + ';;;']
+            lCard = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + escape(sName), 'N:' + escape(d.get('Family', '')) + ';' + escape(d.get('Given', '')) + ';' + escape(d.get('Middle', '')) + ';' + escape(d.get('Prefix', '')) + ';']
+            if not d.get('Address'):
+                # An address kept in parts, as DbDo's contact pattern keeps it, is one line on the card.
+                sCityLine = ' '.join(s for s in (d.get('city', ''), d.get('state', ''), d.get('zip', '')) if s.strip())
+                d['Address'] = ', '.join(s.strip() for s in (d.get('address1', ''), d.get('address2', ''), sCityLine, d.get('nation', '')) if s.strip())
             if d.get('Organization'): lCard.append('ORG:' + escape(d['Organization']))
             if d.get('Title'): lCard.append('TITLE:' + escape(d['Title']))
             lCard += ['EMAIL;TYPE=INTERNET:' + s.strip() for s in d.get('Email', '').split(';') if s.strip()]
@@ -1266,11 +1288,11 @@ def writeRecords(lRows):
         lEntries = [d for d in lRows if d.get('Location', '').strip()]
         if sOutType in ('m3u', 'm3u8'):
             lOut = ['#EXTM3U']
-            for d in lEntries: lOut += ['#EXTINF:%s,%s' % (int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1, d.get('Title', '')), d['Location']]
+            for d in lEntries: lOut += ['#EXTINF:%s,%s' % (int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1, d.get('Title', '') or d.get('Name', '')), d['Location']]
         elif sOutType == 'pls':
             lOut = ['[playlist]']
             for i, d in enumerate(lEntries, 1):
-                lOut += ['File%d=%s' % (i, d['Location']), 'Title%d=%s' % (i, d.get('Title', '')), 'Length%d=%s' % (i, int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1)]
+                lOut += ['File%d=%s' % (i, d['Location']), 'Title%d=%s' % (i, d.get('Title', '') or d.get('Name', '')), 'Length%d=%s' % (i, int(float(d['Seconds'])) if re.match(r'^[\d.]+$', d.get('Seconds', '')) else -1)]
             lOut += ['NumberOfEntries=%d' % len(lEntries), 'Version=2']
         else:
             oList = ET.Element('playlist', {'version': '1', 'xmlns': 'http://xspf.org/ns/0/'}); oTracks = ET.SubElement(oList, 'trackList')
@@ -1871,13 +1893,18 @@ def canConvert(sSource, sTarget):
     return bool(loadTable().get(typeOf(sSource), {}).get(sTo)) or bool(hubFor(typeOf(sSource), sTo)) or mediaCan(sSource, sTo)
 
 
+# RETIRED TARGETS (1.349.0), as Conversion.cs's aRetiredTargets: the Office 97 formats are read, never offered.
+lsRetiredTargets = ["doc", "ppt", "xls"]
+
+
 def targetsFor(sSource):
     """What a file can become, as extensions, by the same rule as Conversion.cs's targetsFor (1.220.0): the routes the
-    table names for its type, and what the media half makes of it; its own type left out. Alphabetical."""
+    table names for its type, and what the media half makes of it; its own type and the retired targets left out.
+    Alphabetical."""
     sFrom = typeOf(sSource)
-    setOut = set(t for t in loadTable().get(sFrom, {}) if t != sFrom)
+    setOut = set(t for t in loadTable().get(sFrom, {}) if t != sFrom and t not in lsRetiredTargets)
     setOut |= set(t for t in lsTranscriptTargets + lsAudioSources + lsVideoSources + lsSpeechAudioTargets + lsSpeechVideoTargets
-                  if t != sFrom and mediaCan(sSource, t))
+                  if t != sFrom and t not in lsRetiredTargets and mediaCan(sSource, t))
     return sorted(setOut)
 
 

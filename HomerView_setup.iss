@@ -390,9 +390,12 @@ Filename: "{app}\scripts\installJawsScripts.cmd"; \
 
 ; THE SAME STEP AGAIN, FOR A SILENT INSTALLATION.
 ;
-; Every postinstall entry carries skipifsilent, which is right for the two that
+; Every postinstall entry carried skipifsilent, which is right for the two that
 ; need a person -- the add-on opens NVDA's own dialog, and pandoc is a 220 MB
-; download nobody should be given without being asked. But it meant that
+; download nobody should be given without being asked. (Since 4 December 2026 they
+; say Check: homerFinishRuns instead: a plain /SILENT still skips them, while
+; /silent /default runs the marked ones, as Enter on the finish page would, and a
+; person is watching that run.) But it meant that
 ; /SILENT copied the files, reported success, and installed NO JAWS SCRIPTS AT
 ; ALL. An installer that succeeds without doing the thing is the same fault as
 ; a check that passes without checking.
@@ -422,60 +425,60 @@ Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-sVersion {#AppVersion} -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelJaws}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden; \
-  Check: isInstallJaws
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden; \
+  Check: homerFinishRuns and isInstallJaws
 
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-bNvda -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelNvda}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden; \
-  Check: isInstallNvda
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden; \
+  Check: homerFinishRuns and isInstallNvda
 
 Filename: "{app}\scripts\installPandoc.cmd"; Parameters: "noPause"; \
   WorkingDir: "{app}\scripts"; Description: "{code:labelPandoc}"; \
-  Flags: postinstall skipifsilent runascurrentuser waituntilterminated; \
-  Check: isInstallPandoc
+  Flags: postinstall runascurrentuser waituntilterminated; \
+  Check: homerFinishRuns and isInstallPandoc
 
 ; ---- 2. Update, marked
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-sVersion {#AppVersion} -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelJaws}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden; \
-  Check: isUpdateJaws
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden; \
+  Check: homerFinishRuns and isUpdateJaws
 
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-bNvda -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelNvda}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden; \
-  Check: isUpdateNvda
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden; \
+  Check: homerFinishRuns and isUpdateNvda
 
 Filename: "{app}\scripts\installPandoc.cmd"; Parameters: "noPause"; \
   WorkingDir: "{app}\scripts"; Description: "{code:labelPandoc}"; \
-  Flags: postinstall skipifsilent runascurrentuser waituntilterminated; \
-  Check: isUpdatePandoc
+  Flags: postinstall runascurrentuser waituntilterminated; \
+  Check: homerFinishRuns and isUpdatePandoc
 
 ; ---- 3. Reinstall, unmarked
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-sVersion {#AppVersion} -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelJaws}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden unchecked; \
-  Check: isReinstallJaws
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden unchecked; \
+  Check: homerFinishRuns and isReinstallJaws
 
 Filename: "{app}\scripts\installJawsScripts.cmd"; \
   Parameters: "-bNvda -bQuiet"; \
   WorkingDir: "{app}"; \
   Description: "{code:labelNvda}"; \
-  Flags: postinstall skipifsilent runasoriginaluser waituntilterminated runhidden unchecked; \
-  Check: isReinstallNvda
+  Flags: postinstall runasoriginaluser waituntilterminated runhidden unchecked; \
+  Check: homerFinishRuns and isReinstallNvda
 
 Filename: "{app}\scripts\installPandoc.cmd"; Parameters: "noPause"; \
   WorkingDir: "{app}\scripts"; Description: "{code:labelPandoc}"; \
-  Flags: postinstall skipifsilent runascurrentuser waituntilterminated unchecked; \
-  Check: isReinstallPandoc
+  Flags: postinstall runascurrentuser waituntilterminated unchecked; \
+  Check: homerFinishRuns and isReinstallPandoc
 ;
 ; LAUNCH, MARKED, AFTER THE RESULTS BOX (2 November 2026). This installer had no Launch entry at all, so pressing
 ; Enter on the finish page installed the scripts and closed, and HomerView never started -- the Homer pattern says
@@ -485,7 +488,7 @@ Filename: "{app}\scripts\installPandoc.cmd"; Parameters: "noPause"; \
 FileName: "{cmd}"; \
   Parameters: "/c md ""{localappdata}\{#AppName}\logs"" 2>nul & echo launch > ""{localappdata}\{#AppName}\logs\{#AppName}_launch.flag"""; \
   Description: "Launch {#AppName} (desktop hotkey Alt+Control+Shift+H)"; \
-  Flags: postinstall skipifsilent runhidden runasoriginaluser
+  Flags: postinstall runhidden runasoriginaluser; Check: homerLaunchWanted
 
 [UninstallRun]
 ; Take the JAWS scripts back out. Ours to remove, since we put them there, and
@@ -736,9 +739,11 @@ end;
 // Both conditions in one identifier, because a Check clause names a function
 // of ours rather than taking an expression. WizardSilent is built in and is
 // true for /SILENT and /VERYSILENT alike.
+// NOT IN A /DEFAULT RUN (4 December 2026): there the finish page's own JAWS box runs, as Enter would run it
+// (homerFinishRuns), so this twin steps aside rather than install the scripts twice.
 function JawsAndSilent(): Boolean;
 begin
-  Result := HaveJaws and WizardSilent;
+  Result := HaveJaws and WizardSilent and not homerDefaults();
 end;
 
 function HaveNvda(): Boolean;
@@ -848,10 +853,14 @@ begin
 end;
 
 function InitializeSetup(): Boolean;
+{ /DEFAULT IS ENTER ON EVERY SCREEN (kit 1.377.0, 4 December 2026): setup /default starts itself again silently
+   (homerStartForDefaults), and that run takes every default box, shows the Results box and then starts the program,
+   as the Homer Suite installer's /silent /default does for each app. }
 var
   sFolders: String;
 begin
   Result := True;
+  if homerStartForDefaults() then begin Result := False; exit; end;
   iPandoc := homerAdd('Pandoc', 'JohnMacFarlane.Pandoc', 'pandoc',
     '{commonpf}\Pandoc\pandoc.exe', 'reads ebooks and Markdown', 'Pandoc');
 
@@ -1016,13 +1025,18 @@ end;
 procedure showResultsSummary(sFolder: string);
 var
   iResult: Integer;
+  oWait: TExecWait;
 begin
+  { WAITING IN A SILENT RUN (4 December 2026): the Homer Suite installer runs this setup with /silent /default and goes
+    on to its own Results box when this setup ends; without waiting, the two boxes were open at once. With screens,
+    setup still does not wait, as above. }
+  if WizardSilent then oWait := ewWaitUntilTerminated else oWait := ewNoWait;
   try
     { AS THE PERSON, NOT THE ADMINISTRATOR (2 November 2026): the helper now starts HomerView after its box, and a
       program started from an elevated process runs elevated, with the wrong profile's settings. }
     ExecAsOriginalUser(ExpandConstant('{cmd}'),
       '/c ""' + ExpandConstant('{app}\scripts\summarizeSetup.cmd') + '" "' + sFolder + '""',
-      ExpandConstant('{app}'), SW_HIDE, ewNoWait, iResult);
+      ExpandConstant('{app}'), SW_HIDE, oWait, iResult);
   except
   end;
 end;
@@ -1035,7 +1049,9 @@ begin
     Announcing success to somebody who has just backed out would be a plain
     lie. And there is nobody to read a box in a silent installation, where it
     would wait for ever for a click no script can give. }
-  if (not bInstalled) or WizardSilent then
+  { A SILENT /DEFAULT RUN SHOWS ITS RESULTS (4 December 2026, kit 1.377.0): homerResultsShown is true with screens,
+    and in a /silent /default run, which a person is watching; the launch that follows the box comes with it. }
+  if (not bInstalled) or not homerResultsShown() then
     Exit;
   sBreak := #13#10;
 

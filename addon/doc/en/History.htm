@@ -190,6 +190,9 @@
 <h1>History</h1>
 <nav id="TOC" role="doc-toc" aria-label="Contents">
 <ul>
+<li><a href="#december-2026-default-installs-the-optional-tools-too"
+id="toc-december-2026-default-installs-the-optional-tools-too">4
+December 2026 – /default installs the optional tools too</a></li>
 <li><a href="#november-2026-fixes-for-issues-reported-on-github"
 id="toc-november-2026-fixes-for-issues-reported-on-github">28 November
 2026 – Fixes for issues reported on GitHub</a></li>
@@ -401,6 +404,24 @@ versions</a></li>
 </ul>
 </nav>
 <main>
+<h2 id="december-2026-default-installs-the-optional-tools-too">4
+December 2026 – /default installs the optional tools too</h2>
+<ul>
+<li><strong><code>setup /default</code> now takes every default, as
+Enter on every screen does:</strong> the JAWS scripts, the NVDA add-on
+and pandoc are installed or updated when their boxes are marked by
+default, the Results box is shown, and HomerView starts when you close
+it. Until now a silent install skipped those boxes, so the Homer Suite
+installer installed HomerView alone, apart from its JAWS scripts.</li>
+<li><strong>Installed by the Homer Suite installer, it shows its Results
+box and then starts,</strong> as pressing Enter on every screen would.
+The suite runs each app’s setup with <code>/silent /default</code>, and
+a run like that now shows the box, since a person is watching it. Only
+<code>/verysilent</code> still keeps the box to the setup log.</li>
+<li><strong>The Results box opens in front of other windows,</strong> so
+it cannot hide behind the suite installer’s window.</li>
+<li>Needs HomerDev 1.377.0.</li>
+</ul>
 <h2 id="november-2026-fixes-for-issues-reported-on-github">28 November
 2026 – Fixes for issues reported on GitHub</h2>
 <ul>

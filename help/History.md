@@ -1,6 +1,13 @@
 ﻿
 
 
+## 4 December 2026 -- /default installs the optional tools too
+
+- **`setup /default` now takes every default, as Enter on every screen does:** the JAWS scripts, the NVDA add-on and pandoc are installed or updated when their boxes are marked by default, the Results box is shown, and HomerView starts when you close it. Until now a silent install skipped those boxes, so the Homer Suite installer installed HomerView alone, apart from its JAWS scripts.
+- **Installed by the Homer Suite installer, it shows its Results box and then starts,** as pressing Enter on every screen would. The suite runs each app's setup with `/silent /default`, and a run like that now shows the box, since a person is watching it. Only `/verysilent` still keeps the box to the setup log.
+- **The Results box opens in front of other windows,** so it cannot hide behind the suite installer's window.
+- Needs HomerDev 1.377.0.
+
 ## 28 November 2026 -- Fixes for issues reported on GitHub
 
 - **HomerView loads on NVDA 2025 again.** NVDA 2025 runs an older Python, which could not read two lines of the page explorer, so the add-on did not load at all (issue 4). The lines are rewritten, and the build now checks every add-on file against that Python, so it cannot happen again. One of the lines also said a list where it meant a number: the page summary now says "2 media elements are set to play automatically".

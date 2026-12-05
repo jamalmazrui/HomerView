@@ -773,7 +773,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
     @script(
         # Translators: Input help mode message for List Names.
         description=_(
-            "Lists the people, places, organisations and dates a page mentions, "
+            "Lists the people, places, organizations and dates a page mentions, "
             "saved as Names.htm in the page's folder and opened. A rule-based "
             "engine reads the text, so it guesses; the report says so."
         ),

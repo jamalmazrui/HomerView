@@ -144,7 +144,7 @@ Homer programs, because F11 is the browser's own key for full screen.
 - **Extract Main Content**, Shift+F9. Extract the readable part of the page into a page of its own that you can search, save or send. F9 is Edge's own reading view, and Shift+F9 is HomerView's, which works on pages Edge will not.
 - **Find Contacts**, Alt+Shift+C. Find who to tell about this site: email addresses, the accessibility statement, contact pages and social media. Looks at this page, the home page, and the addresses a statement usually lives at.
 - **Instruct Page**, Alt+I. Carry out instructions written in ordinary words, such as click sign in. I for Instruct.
-- **List Names**, Alt+N. List the people, places, organisations and dates a page mentions, saved as Names.htm in the page's folder and opened. A rule-based engine reads the text, so it guesses; the report says so.
+- **List Names**, Alt+N. List the people, places, organizations and dates a page mentions, saved as Names.htm in the page's folder and opened. A rule-based engine reads the text, so it guesses; the report says so.
 - **Open Document**, Control+O. Open a Word file, spreadsheet, slide deck, PDF or ebook, converting it to a page so every command here works on it. Control+O opens in every program; this one opens more.
 - **Open Saved Page in EdSharp**, no key. Open a copy of this page that was saved or extracted earlier in EdSharp, to read or edit it as text. With none saved, it offers to save the page or extract its main content first.
 - **Page Folder in FileDir**, no key. Open this page's folder in FileDir, to work with what was saved from it, as Page Folder opens it in Explorer.

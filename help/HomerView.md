@@ -34,14 +34,15 @@ It uses a separate browser profile, so your ordinary browsing is untouched.
 
 ## What HomerView deliberately does not do
 
-There is no HomerView command for listing headings, listing links, listing form
-fields, exploring the page, saying the address, or finding text forwards. JAWS
-and NVDA already do all of those well, and a second way of doing them would be
-one more thing to remember for no gain.
+With JAWS, HomerView adds no command for listing headings, links or form
+fields, or for moving to the main region: JAWS already does those well, and a
+second way of doing them would be one more thing to remember for no gain. Where
+HomerView does take a key JAWS knows, such as Control+F or F3, it runs JAWS's
+own command underneath, so you never get less than JAWS gives on its own.
 
 HomerView adds a command only where it can do something your screen reader
-cannot, or can do it noticeably better. Reverse find exists because JAWS's own
-find goes forward only. Pattern find exists because neither screen reader can
+cannot, or can do it noticeably better. Reverse find exists because JAWS has no
+key that opens its find set to search backward. Pattern find exists because neither screen reader can
 search by regular expression. Copy All exists because selecting a whole page and
 copying it takes the browser's selection, which drags in the navigation and the
 footers.
@@ -116,12 +117,14 @@ was known before anything was asked.
 
 ### Finding things
 
-Your screen reader's own **Control+F** searches forward, and HomerView leaves
-that key alone.
+In HomerView's browser, **Control+F** opens your screen reader's own find, which
+searches the page as your screen reader shows it, rather than the browser's find
+bar. With JAWS it is JAWS's own Find, the same as Control+JAWSKey+F, and it says
+the line it lands on.
 
-- **Control+Shift+F** searches **backwards**, which JAWS has no key for.
+- **Control+Shift+F** opens the same find, set to search **backward**.
 - **Control+F3** searches forward for a **regular expression**.
-- **Control+Shift+F3** searches backwards for one.
+- **Control+Shift+F3** searches backward for one.
 - **F3** and **Shift+F3** move to the next and previous match, of whichever kind
   of find you did last.
 
@@ -217,7 +220,7 @@ a section of a report, because the question gets asked at other times.
 page is arranged or where it goes, but *who and what it is about*.
 
 It reads the page's text with compromise, a rule-based English parser, and lists
-the people, places, organisations, dates, amounts of money and percentages it
+the people, places, organizations, dates, amounts of money and percentages it
 finds. The result is saved as `Names.htm` in the page's folder and opened.
 
 On a long report this is the fastest way to see who is involved; on a page of
@@ -619,7 +622,7 @@ on. Each entry gives the NVDA key and the JAWS key.
 - **List Names**
     - NVDA: Alt+N
     - JAWS: Alt+N
-    - Lists the people, places, organisations and dates a page mentions. A rule-based engine reads the text, so it guesses; the report says so.
+    - Lists the people, places, organizations and dates a page mentions. A rule-based engine reads the text, so it guesses; the report says so.
 - **Page Links to Clipboard**
     - NVDA: Alt+Shift+P
     - JAWS: Alt+Shift+P

@@ -1,6 +1,14 @@
 ﻿
 
 
+## 5 December 2026 -- Control+F says the line it finds again
+
+- **With JAWS, Control+F, Control+Shift+F and F3 say the line they land on again.** They called the part of JAWS's find that moves to the match without speaking. They now run JAWS's own find commands, the same ones Control+JAWSKey+F runs, so HomerView never does less than JAWS does on its own.
+- **The build checks that HomerView never hides or weakens JAWS.** It now reads the factory scripts and key map of every installed JAWS, 2027 included, and fails if a JAWS command HomerView calls is missing from any version, or if a HomerView key hides a JAWS key without doing the same and more.
+- **With text selected, Control+C runs JAWS's own copy,** so it copies and speaks exactly as JAWS does; with nothing selected it still copies the line under the cursor.
+- **The HomerView menu, Alt+F10, is alphabetical again,** and every command's description starts with what it does. Five renamed commands had kept their old places.
+- **The guide says what Control+F really does with JAWS,** and spelling follows US English throughout.
+
 ## 4 December 2026 -- /default installs the optional tools too
 
 - **`setup /default` now takes every default, as Enter on every screen does:** the JAWS scripts, the NVDA add-on and pandoc are installed or updated when their boxes are marked by default, the Results box is shown, and HomerView starts when you close it. Until now a silent install skipped those boxes, so the Homer Suite installer installed HomerView alone, apart from its JAWS scripts.

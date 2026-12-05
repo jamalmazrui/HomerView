@@ -326,7 +326,7 @@ lCommands = [
 # description but no key of its own.
 lFolded = [
     ("listNames", "List Names", ["kb:alt+n"],
-     "List the people, places, organisations and dates a page mentions, saved "
+     "List the people, places, organizations and dates a page mentions, saved "
      "as Names.htm in the page's folder and opened. A rule-based engine reads "
      "the text, so it guesses; the report says so."),
     ("findContacts", "Find Contacts", ["kb:alt+shift+c"],

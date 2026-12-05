@@ -366,7 +366,7 @@ class HomerViewService:
         return axe.runAxe(self.cdpSession, pathFolder)
 
     def taskListNames(self):
-        """Read the focused page for people, places, organisations and dates."""
+        """Read the focused page for people, places, organizations and dates."""
         return names.listNames(self.cdpSession)
 
     def taskFindContacts(self):

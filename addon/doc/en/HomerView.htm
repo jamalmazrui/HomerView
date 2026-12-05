@@ -282,16 +282,19 @@ you go there</li>
 untouched.</p>
 <h2 id="what-homerview-deliberately-does-not-do">What HomerView
 deliberately does not do</h2>
-<p>There is no HomerView command for listing headings, listing links,
-listing form fields, exploring the page, saying the address, or finding
-text forwards. JAWS and NVDA already do all of those well, and a second
-way of doing them would be one more thing to remember for no gain.</p>
+<p>With JAWS, HomerView adds no command for listing headings, links or
+form fields, or for moving to the main region: JAWS already does those
+well, and a second way of doing them would be one more thing to remember
+for no gain. Where HomerView does take a key JAWS knows, such as
+Control+F or F3, it runs JAWS’s own command underneath, so you never get
+less than JAWS gives on its own.</p>
 <p>HomerView adds a command only where it can do something your screen
 reader cannot, or can do it noticeably better. Reverse find exists
-because JAWS’s own find goes forward only. Pattern find exists because
-neither screen reader can search by regular expression. Copy All exists
-because selecting a whole page and copying it takes the browser’s
-selection, which drags in the navigation and the footers.</p>
+because JAWS has no key that opens its find set to search backward.
+Pattern find exists because neither screen reader can search by regular
+expression. Copy All exists because selecting a whole page and copying
+it takes the browser’s selection, which drags in the navigation and the
+footers.</p>
 <h2 id="getting-started">Getting started</h2>
 <h3 id="starting-homerview">Starting HomerView</h3>
 <p><strong>Alt+Control+Shift+H</strong> opens the HomerView browser
@@ -350,14 +353,16 @@ named.</p>
 <p>If the link cannot be reached at all, you still get its address,
 because that was known before anything was asked.</p>
 <h3 id="finding-things">Finding things</h3>
-<p>Your screen reader’s own <strong>Control+F</strong> searches forward,
-and HomerView leaves that key alone.</p>
+<p>In HomerView’s browser, <strong>Control+F</strong> opens your screen
+reader’s own find, which searches the page as your screen reader shows
+it, rather than the browser’s find bar. With JAWS it is JAWS’s own Find,
+the same as Control+JAWSKey+F, and it says the line it lands on.</p>
 <ul>
-<li><strong>Control+Shift+F</strong> searches
-<strong>backwards</strong>, which JAWS has no key for.</li>
+<li><strong>Control+Shift+F</strong> opens the same find, set to search
+<strong>backward</strong>.</li>
 <li><strong>Control+F3</strong> searches forward for a <strong>regular
 expression</strong>.</li>
-<li><strong>Control+Shift+F3</strong> searches backwards for one.</li>
+<li><strong>Control+Shift+F3</strong> searches backward for one.</li>
 <li><strong>F3</strong> and <strong>Shift+F3</strong> move to the next
 and previous match, of whichever kind of find you did last.</li>
 </ul>
@@ -448,7 +453,7 @@ what a page is about</h3>
 links cannot: not how the page is arranged or where it goes, but <em>who
 and what it is about</em>.</p>
 <p>It reads the page’s text with compromise, a rule-based English
-parser, and lists the people, places, organisations, dates, amounts of
+parser, and lists the people, places, organizations, dates, amounts of
 money and percentages it finds. The result is saved as
 <code>Names.htm</code> in the page’s folder and opened.</p>
 <p>On a long report this is the fastest way to see who is involved; on a
@@ -991,7 +996,7 @@ thing, how big, and whether it ends up where it claims. L for Link.</li>
 <ul>
 <li>NVDA: Alt+N</li>
 <li>JAWS: Alt+N</li>
-<li>Lists the people, places, organisations and dates a page mentions. A
+<li>Lists the people, places, organizations and dates a page mentions. A
 rule-based engine reads the text, so it guesses; the report says
 so.</li>
 </ul></li>

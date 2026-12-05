@@ -969,7 +969,7 @@ def standardTable(oDb, sTable, lsData, dTypes, lsLook, bMaps):
     lsColumns += [q(s) + ' ' + dTypes.get(s, 'TEXTLINE') for s in lsData]
     # notes, tags, url (24 November 2026): the standard order after the data fields. The prime leaves out id columns,
     # which differ for every record or between databases, when any other field is left.
-    lsColumns += ['notes TEXTMARKDOWN', 'tags TEXTMEMO', 'url TEXTLINE']
+    lsColumns += ['notes TEXTMARKDOWN', 'tags TEXTMEMO', 'url TEXTURL']
     lsPrime = [s for s in lsData if not (s.lower() == 'id' or s.lower().endswith('_id'))] or lsData
     lsColumns += ['look TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsLook, ' | ', True), 'prime TEXT GENERATED ALWAYS AS (%s) STORED' % joined(lsPrime, '|', False), 'marked INTEGERBOOL NOT NULL DEFAULT 0']
     oDb.execute('CREATE TABLE %s (%s)' % (q(sTable), ', '.join(lsColumns)))
@@ -1003,7 +1003,7 @@ if open(sIn, 'rb').read(16) != b'SQLite format 3\x00':
     if os.path.exists(sOut): os.remove(sOut)
     oDb = sqlite3.connect(sOut)
     oDb.execute('CREATE TABLE defs (def_id INTEGER PRIMARY KEY AUTOINCREMENT, added TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, edited TEXTTIME NOT NULL DEFAULT CURRENT_TIMESTAMP, '
-        'tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, pattern TEXTLINE, src TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTLINE, '
+        'tbl TEXTLINE, fld TEXTLINE, val TEXTLINE, ordinal INTEGER, descrip TEXTMEMO, pattern TEXTLINE, src TEXTLINE, notes TEXTMARKDOWN, tags TEXTMEMO, url TEXTURL, '
         "look TEXT GENERATED ALWAYS AS (rtrim(iif(tbl IS NOT NULL AND length(tbl)>0, tbl || ' | ', '') || iif(fld IS NOT NULL AND length(fld)>0, fld || ' | ', '') || iif(val IS NOT NULL AND length(val)>0, val || ' | ', ''), ' | ')) STORED, "
         "prime TEXT GENERATED ALWAYS AS (coalesce(src,'') || '|' || coalesce(tbl,'') || '|' || coalesce(fld,'') || '|' || coalesce(val,'')) STORED, marked INTEGERBOOL NOT NULL DEFAULT 0)")
     oDb.execute('CREATE UNIQUE INDEX idx_defs_prime ON defs (prime)')

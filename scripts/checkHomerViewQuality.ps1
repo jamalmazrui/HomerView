@@ -615,6 +615,208 @@ function checkTwenty {
 # correct build.
 
 
+# EVERY INSTALLED JAWS, NEWEST FIRST (5 December 2026). Check 21 named 2026, 2025
+# and 2024 and so never looked at JAWS 2027, the one in daily use. The versions
+# are read from the registry instead, each with the folder its factory
+# default.jss and default.jkm are in, so a new JAWS is checked the day it is
+# installed.
+function factoryJaws {
+    $lFound = New-Object System.Collections.ArrayList
+    $lVersions = @()
+    try {
+        $lVersions = @(Get-ChildItem -Path "HKLM:\Software\Freedom Scientific\JAWS" -ErrorAction Stop |
+            ForEach-Object { $_.PSChildName } | Where-Object { $_ -match '^\d{4}$' } |
+            Sort-Object -Descending)
+    } catch {
+    }
+    foreach ($sVersion in $lVersions) {
+        $sTarget = ""
+        try {
+            $sTarget = (Get-ItemProperty -Path "HKLM:\Software\Freedom Scientific\JAWS\$sVersion" `
+                -Name "Target" -ErrorAction Stop).Target
+        } catch {
+        }
+        $lFolders = @()
+        if ($sTarget) {
+            $lFolders += @((Join-Path $sTarget "Scripts\enu"), (Join-Path $sTarget "Scripts"), (Join-Path $sTarget "Settings\enu"))
+        }
+        $lFolders += @((Join-Path $env:ProgramData "Freedom Scientific\JAWS\$sVersion\Scripts\enu"),
+            (Join-Path $env:ProgramData "Freedom Scientific\JAWS\$sVersion\Scripts"),
+            (Join-Path $env:ProgramData "Freedom Scientific\JAWS\$sVersion\Settings\enu"))
+        $sJss = $null
+        $sJkm = $null
+        foreach ($sFolder in $lFolders) {
+            if (-not $sJss -and (Test-Path (Join-Path $sFolder "default.jss"))) { $sJss = Join-Path $sFolder "default.jss" }
+            if (-not $sJkm -and (Test-Path (Join-Path $sFolder "default.jkm"))) { $sJkm = Join-Path $sFolder "default.jkm" }
+        }
+        [void] $lFound.Add([pscustomobject] @{ Version = $sVersion; Jss = $sJss; Jkm = $sJkm })
+    }
+    return ,$lFound
+}
+
+# A factory file in whatever encoding JAWS wrote it: Get-Content without
+# -Encoding reads the byte order mark, and some factory files are UTF-16.
+function readFactory {
+    param ([string] $sPath)
+    if (-not $sPath -or -not (Test-Path -LiteralPath $sPath)) { return $null }
+    try { return (Get-Content -LiteralPath $sPath -Raw) } catch { return $null }
+}
+
+function routineNames {
+    param ([string] $sText)
+    $setNames = @{}
+    if ($null -eq $sText) { return $setNames }
+    foreach ($oMatch in ([regex]'(?im)^\s*(script|\w+\s+function|function)\s+(\w+)\s*\(').Matches($sText)) {
+        $sKind = if ($oMatch.Groups[1].Value -match '(?i)^script$') { "script" } else { "function" }
+        $setNames[$oMatch.Groups[2].Value.ToLower()] = $sKind
+    }
+    return $setNames
+}
+
+# CHECK 22 (5 December 2026, Jamal: "with Control+F, JAWS moves virtual focus to
+# the match, as desired, but it no longer says the line ... HomerView should
+# never degrade" JAWS). The fault was a built-in called where JAWS's own script
+# does the job and speaks; lesson 8 in HomerView.jss. This check makes the rule
+# hold: every factory routine HomerView calls -- each PerformScript of a name
+# without our hV prefix, and the factory functions named below -- must be
+# defined in the factory default.jss of EVERY installed JAWS, or the key that
+# runs it does nothing on that version. It also writes each one's definition
+# into the log, so its parameters are read from Vispero's file, never guessed.
+function checkTwentyTwo {
+    param ([string] $sJss)
+    writeLog "CHECK 22  every factory routine HomerView calls is in every installed JAWS"
+    reportNote "where JAWS has a script for a job, HomerView runs that script rather than the built-in under it, so it never does less than JAWS does on its own key"
+    if ($null -eq $sJss) { reportFail "scripts\jaws\HomerView.jss could not be read"; return }
+    $lCalled = @()
+    foreach ($oMatch in ([regex]'(?im)^\s*PerformScript\s+(\w+)\s*\(').Matches($sJss)) {
+        $sName = $oMatch.Groups[1].Value
+        if ($sName -notmatch '^hV' -and $lCalled -notcontains $sName) { $lCalled += $sName }
+    }
+    # Factory FUNCTIONS called by name. A call to one that is missing compiles
+    # without complaint (lesson 7), so they are named here to be looked for.
+    foreach ($sName in @("DoJAWSFind")) {
+        if ($sJss -match ('(?im)^[^;]*\b' + $sName + '\s*\(') -and $lCalled -notcontains $sName) { $lCalled += $sName }
+    }
+    reportNote ("factory routines called: " + ($lCalled -join ", "))
+    # A built-in under a factory script is the fault this check exists for.
+    foreach ($sName in @("JAWSFind", "JAWSFindNext", "JAWSFindPrior")) {
+        if ($sJss -match ('(?im)^[^;]*Builtin::' + $sName + '\s*\(')) {
+            reportFail ("Builtin::$sName is called, which moves in silence; run JAWS's own $sName script instead (lesson 8)")
+        }
+    }
+    $lJaws = factoryJaws
+    $lWith = @($lJaws | Where-Object { $_.Jss })
+    if ($lWith.Count -eq 0) { reportNote "no factory default.jss could be located, so the calls could not be compared"; return }
+    foreach ($oJaws in $lWith) {
+        # DEFAULT.JSS AND THE FILES IT USES (5 December 2026, from the first run).
+        # default.jsb is built from default.jss and the script files it names in
+        # Use lines, so a factory routine may live in one of those: the first
+        # run reported SelectTextBetweenMarkedPlaceAndCurrentPosition missing
+        # from every version when it was only in another file. Each Use "x.jsb"
+        # is followed to x.jss in the same folder, and from there on, once each.
+        $sFolder = Split-Path -Parent $oJaws.Jss
+        $lQueue = New-Object System.Collections.ArrayList
+        [void] $lQueue.Add("default.jss")
+        $setRead = @{}
+        $sTheirs = ""
+        while ($lQueue.Count -gt 0) {
+            $sName = $lQueue[0]
+            $lQueue.RemoveAt(0)
+            if ($setRead.ContainsKey($sName.ToLower())) { continue }
+            $setRead[$sName.ToLower()] = $true
+            $sPart = readFactory (Join-Path $sFolder $sName)
+            if ($null -eq $sPart) { continue }
+            $sTheirs = $sTheirs + "`n" + $sPart
+            foreach ($oUse in ([regex]'(?im)^\s*use\s+"([^"]+)\.jsb"').Matches($sPart)) {
+                [void] $lQueue.Add($oUse.Groups[1].Value + ".jss")
+            }
+        }
+        reportNote ("JAWS " + $oJaws.Version + ": read " + $setRead.Count + " factory script files: " + (($setRead.Keys | Sort-Object) -join ", "))
+        $setTheirs = routineNames $sTheirs
+        reportNote ("JAWS " + $oJaws.Version + ": " + $setTheirs.Count + " factory routines in " + $oJaws.Jss)
+        foreach ($sName in $lCalled) {
+            if (-not $setTheirs.ContainsKey($sName.ToLower())) {
+                reportFail ("JAWS " + $oJaws.Version + " has no factory routine called " + $sName + ", so the key that runs it would do nothing there")
+                continue
+            }
+            # The definition and its first lines, for the record.
+            $oDef = ([regex]('(?ims)^\s*(?:script|\w+\s+function|function)\s+' + $sName + '\s*\(.*?^\s*end(?:script|function)')).Match($sTheirs)
+            if ($oDef.Success) {
+                $aDef = @($oDef.Value -split '\r?\n')
+                $iShow = [Math]::Min($aDef.Count, 30)
+                writeLog ("        JAWS " + $oJaws.Version + " " + $sName + ", " + $aDef.Count + " lines; the first " + $iShow + ":")
+                for ($i = 0; $i -lt $iShow; $i++) { writeLog ("          | " + $aDef[$i]) }
+            }
+        }
+    }
+}
+
+# CHECK 23 (5 December 2026): no HomerView key takes a key JAWS itself binds,
+# unless it is listed below with what HomerView does instead. A key HomerView
+# binds in the browser hides JAWS's own command on that key there, and that is
+# the other way HomerView could do less than JAWS: not by speaking less, but by
+# taking a command away. Read from each installed JAWS's factory default.jkm.
+# Our [Common Keys] can hide a factory key in any section; our [Virtual Keys]
+# hide factory [Virtual Keys], [Quick Navigation Keys] (they are live while the
+# virtual cursor is), [Common Keys], [Desktop Keys] and [Laptop Keys] bindings.
+function normalKey {
+    param ([string] $sKey)
+    $lParts = @($sKey.ToLower() -split '\+' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+    $lParts = @($lParts | ForEach-Object {
+        switch ($_) { "ctrl" { "control" } "insert" { "jawskey" } "jaws" { "jawskey" } default { $_ } } })
+    if ($lParts.Count -le 1) { return ($lParts -join "+") }
+    $sLast = $lParts[-1]
+    $lMods = @($lParts[0..($lParts.Count - 2)] | Sort-Object)
+    return (($lMods + $sLast) -join "+")
+}
+
+function checkTwentyThree {
+    param ($lKeys)
+    writeLog "CHECK 23  no HomerView key hides one of JAWS's own, unless HomerView does the same and more"
+    # A key taken on purpose, with what HomerView does instead. Add a line here
+    # only with that reason, after reading which factory script the key had.
+    $dTakenOnPurpose = @{
+        "f3"       = "repeats JAWS's own find with JAWS's own JAWSFindNext, and also repeats HomerView's pattern searches"
+        "f3+shift" = "repeats JAWS's own find backward with JAWS's own JAWSFindPrior, and also HomerView's pattern searches"
+        "f8"       = "pressed twice runs JAWS's own Select HTML Element, and pressed once starts a selection to finish with Shift+F8"
+        "c+control" = "runs JAWS's own CopySelectedTextToClipboard when text is selected, and copies the line under the cursor when nothing is"
+        "q+shift"  = "moves to the main region the page declares, as JAWS's Q keys do, and to the probable main content when it declares none; a page has one main region, so the previous one has nowhere to go (Jamal's ruling, kept in chainJawsScripts)"
+    }
+    $lJaws = factoryJaws
+    $lWith = @($lJaws | Where-Object { $_.Jkm })
+    if ($lWith.Count -eq 0) { reportNote "no factory default.jkm could be located, so the keys could not be compared"; return }
+    # KEYBOARD SECTIONS ONLY, AND LAPTOP ONES AS NOTES (5 December 2026, from
+    # the first run). The factory key map also holds braille display sections
+    # (HT_ and the like), which are a display's own buttons, not keys a person
+    # presses on the keyboard, so they cannot collide with ours. A laptop
+    # layout's keys are reported but do not fail the build: they matter only
+    # to a reader who chose that layout, and moving a suite key for them is a
+    # ruling to make on purpose, not here.
+    $reKeyboard = '(?i)^(common|desktop|virtual|quick navigation) keys$'
+    $reLaptop = '(?i)^(classic )?laptop keys$'
+    foreach ($oJaws in $lWith) {
+        $lTheirs = @(keyMapEntries (textLines (readFactory $oJaws.Jkm)) | Where-Object { $_.Section -match $reKeyboard -or $_.Section -match $reLaptop })
+        reportNote ("JAWS " + $oJaws.Version + ": " + $lTheirs.Count + " factory bindings in " + $oJaws.Jkm)
+        foreach ($oOurs in $lKeys) {
+            $sOurKey = normalKey $oOurs.Key
+            $lScopes = if ($oOurs.Section -match '(?i)^virtual') { @("virtual keys", "quick navigation keys", "common keys", "desktop keys", "laptop keys") } else { @() }
+            foreach ($oTheirs in $lTheirs) {
+                if ((normalKey $oTheirs.Key) -ne $sOurKey) { continue }
+                if ($lScopes.Count -gt 0 -and $lScopes -notcontains $oTheirs.Section.ToLower()) { continue }
+                $sSortedKey = (($sOurKey -split '\+') | Sort-Object) -join "+"
+                $sReason = if ($dTakenOnPurpose.ContainsKey($sOurKey)) { $dTakenOnPurpose[$sOurKey] } elseif ($dTakenOnPurpose.ContainsKey($sSortedKey)) { $dTakenOnPurpose[$sSortedKey] } else { "" }
+                if ($sReason) {
+                    reportNote ($oOurs.Key + " takes JAWS's " + $oTheirs.Script + " [" + $oTheirs.Section + "] on purpose: HomerView " + $sReason)
+                } elseif ($oTheirs.Section -match $reLaptop) {
+                    reportNote ("LAPTOP LAYOUT: JAWS " + $oJaws.Version + ": " + $oOurs.Key + " runs " + $oOurs.Script + " and hides JAWS's own " + $oTheirs.Script + " [" + $oTheirs.Section + "] for a reader using that layout")
+                } else {
+                    reportFail ("JAWS " + $oJaws.Version + ": " + $oOurs.Key + " runs " + $oOurs.Script + " and hides JAWS's own " + $oTheirs.Script + " [" + $oTheirs.Section + "]")
+                }
+            }
+        }
+    }
+}
+
 function checkTwentyOne {
     param ([string] $sJss)
     writeLog "CHECK 21  no HomerView name shadows a factory JAWS script or function"
@@ -647,28 +849,11 @@ function checkTwentyOne {
 
     # And compare against the real factory file where one can be found.
     $sFactory = $null
-    foreach ($sVersion in @("2026", "2025", "2024")) {
-        $sTarget = ""
-        try {
-            $sTarget = (Get-ItemProperty -Path "HKLM:\Software\Freedom Scientific\JAWS\$sVersion" `
-                -Name "Target" -ErrorAction Stop).Target
-        } catch {
-        }
-        if (-not $sTarget) { continue }
-        # SCRIPTS, NOT SETTINGS. This looked in Settings and reported that no
-        # factory default.jss could be located, on a machine that has three of
-        # them. They are in the Scripts folder, and in ProgramData as well as
-        # under the program folder.
-        foreach ($sWhere in @(
-            (Join-Path $sTarget "Scripts\enu\default.jss"),
-            (Join-Path $sTarget "Scripts\default.jss"),
-            (Join-Path $sTarget "Settings\enu\default.jss"),
-            (Join-Path $env:ProgramData "Freedom Scientific\JAWS\$sVersion\Scripts\enu\default.jss"),
-            (Join-Path $env:ProgramData "Freedom Scientific\JAWS\$sVersion\Scripts\default.jss"))) {
-            if (Test-Path $sWhere) { $sFactory = $sWhere; break }
-        }
-        if ($sFactory) { break }
-    }
+    $oNewest = @(factoryJaws | Where-Object { $_.Jss }) | Select-Object -First 1
+    if ($oNewest) { $sFactory = $oNewest.Jss }
+    # SCRIPTS, NOT SETTINGS, AND EVERY VERSION (5 December 2026): factoryJaws looks
+    # in the Scripts folders, under the program and in ProgramData, for every JAWS
+    # the registry names, newest first, so JAWS 2027 is the one compared here.
     if (-not $sFactory) {
         reportNote "no factory default.jss could be located, so only the prefix was checked"
         return
@@ -1138,6 +1323,8 @@ $lChecks = @(
     { checkEighteen $sCs $sRoot },
     { checkNineteen $sChain },
     { checkTwentyOne $sJss },
+    { checkTwentyTwo $sJss },
+    { checkTwentyThree $lKeys },
     { checkTwenty $sInstall })
 
 foreach ($oCheck in $lChecks) {

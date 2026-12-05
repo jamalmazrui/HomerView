@@ -18,7 +18,7 @@ weights have been published, which is not the same thing as the service being
 open. None of them belong here under this rule.
 """
 
-startPageVersion = "e336ec0f"
+startPageVersion = "9d642778"
 
 startPageText = """<!doctype html>
 <html lang="en">
@@ -99,7 +99,7 @@ for the full list, including the few that differ.</p>
 <li><strong>Key Describer Toggle</strong>, Control+F1 &mdash; Turn key describing on or off: a key says its command instead of running it.</li>
 <li><strong>Launch HomerView</strong>, Alt+Control+Shift+H &mdash; Start HomerView, or switch to it, from its desktop shortcut.</li>
 <li><strong>Link Target</strong>, Alt+L &mdash; Ask what is actually at that link without going there: what kind of thing, how big, and whether it ends up where it claims.</li>
-<li><strong>List Names</strong>, Alt+N &mdash; List the people, places, organisations and dates a page mentions, saved as Names.htm in the page's folder and opened.</li>
+<li><strong>List Names</strong>, Alt+N &mdash; List the people, places, organizations and dates a page mentions, saved as Names.htm in the page's folder and opened.</li>
 <li><strong>Open Document</strong>, Control+O &mdash; Open a Word file, spreadsheet, slide deck, PDF or ebook, converting it to a page so every command here works on it.</li>
 <li><strong>Page Folder</strong>, Alt+Shift+F &mdash; Open this page's folder in File Explorer, to browse what was saved from it.</li>
 <li><strong>Page Links to Clipboard</strong>, Alt+Shift+P &mdash; Copy every link address on the page to the clipboard, as EdSharp copies a path on the same key.</li>

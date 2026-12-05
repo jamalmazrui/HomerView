@@ -1,4 +1,4 @@
-﻿"""List the people, places, organisations and dates a page mentions.
+﻿"""List the people, places, organizations and dates a page mentions.
 
 The engine is compromise, a rule-based English parser that carries no model and
 makes no network call once fetched. It arrives the same way axe-core does:

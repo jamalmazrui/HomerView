@@ -25,6 +25,8 @@
 ; scanned pages. Microsoft Office, driven by COM, is always last, and only where
 ; nothing approved will do; when it is needed and missing, an Alert box says so.
 ; Engines:
+;   calibre       Calibre's ebook-convert, optional (1.469.0): a compiled help file
+;                 (.chm) or a Kindle or other e-book in, a Kindle book out, as KeyLine did
 ;   copy          the file as it is
 ;   edge          Microsoft Edge, which comes with Windows, printing a web page to a
 ;                 tagged PDF (1.90.0): a PDF needs no Office
@@ -40,6 +42,8 @@
 ;   sqlite        a table to an SQLite database, or a database to Markdown: one
 ;                 Python script, run by both languages (1.90.0)
 ;   table         rows and columns, through the kit's Table class (C#)
+;   transcript    captions (WebVTT or SubRip) as reading text: no times, cue numbers or
+;                 tags, and a rolling caption said once (1.469.0, from KeyLine's vtt2txt)
 ;   zipxml        the text of a Word, Excel, PowerPoint or OpenDocument file, read
 ;                 straight from the XML inside it: no other program at all
 
@@ -205,7 +209,7 @@ ways = pandoc, copy
 
 [md2xlsx]
 ways = table
-note = A table written by the kit's Table class (1.80.0), every value kept as text.
+note = Every table in the file its own sheet, named by the heading above it (1.453.0): plain numbers as numbers, and a cell starting with = as a formula only when the front matter says formulas: yes. Table.markdownWorkbook and conversion.py's markdownWorkbook.
 
 [odp2md]
 ways = zipxml
@@ -472,3 +476,198 @@ note = A row for each record; field names are matched loosely, so Email, E-mail 
 [csv2xspf]
 ways = records
 note = A row for each record; field names are matched loosely, so Email, E-mail and Email Address all work (1.93.0).
+
+; ---- FROM KEYLINE (kit 1.469.0, 13 December 2026) ----
+; Jamal's KeyLine command-line toolkit converted these, and no Homer route did. Calibre is the one way to read a
+; compiled help file or a Kindle book, and to make a Kindle book; it is optional, installed by installCalibre,
+; and a route that needs it says so when it is missing. Any pair not named here still goes through md, as above,
+; so chm2xlsx or vtt2pdf need no section. KeyLine's kfx needs a Calibre plug-in and is not offered.
+
+[chm2epub]
+ways = calibre
+note = A compiled help file, read by Calibre.
+
+[chm2htm]
+ways = calibre:epub > pandoc
+
+[chm2md]
+ways = calibre:epub > pandoc
+
+[chm2docx]
+ways = calibre:epub > pandoc
+
+[chm2txt]
+ways = calibre, calibre:epub > pandoc
+
+[chm2pdf]
+ways = calibre
+
+[mobi2epub]
+ways = calibre
+note = A MOBI book, read by Calibre.
+
+[mobi2htm]
+ways = calibre:epub > pandoc
+
+[mobi2md]
+ways = calibre:epub > pandoc
+
+[mobi2docx]
+ways = calibre:epub > pandoc
+
+[mobi2txt]
+ways = calibre, calibre:epub > pandoc
+
+[mobi2pdf]
+ways = calibre
+
+[azw2epub]
+ways = calibre
+note = A Kindle book, read by Calibre.
+
+[azw2htm]
+ways = calibre:epub > pandoc
+
+[azw2md]
+ways = calibre:epub > pandoc
+
+[azw2docx]
+ways = calibre:epub > pandoc
+
+[azw2txt]
+ways = calibre, calibre:epub > pandoc
+
+[azw2pdf]
+ways = calibre
+
+[azw32epub]
+ways = calibre
+note = A Kindle book, read by Calibre.
+
+[azw32htm]
+ways = calibre:epub > pandoc
+
+[azw32md]
+ways = calibre:epub > pandoc
+
+[azw32docx]
+ways = calibre:epub > pandoc
+
+[azw32txt]
+ways = calibre, calibre:epub > pandoc
+
+[azw32pdf]
+ways = calibre
+
+[lit2epub]
+ways = calibre
+note = A Microsoft Reader book, read by Calibre.
+
+[lit2htm]
+ways = calibre:epub > pandoc
+
+[lit2md]
+ways = calibre:epub > pandoc
+
+[lit2docx]
+ways = calibre:epub > pandoc
+
+[lit2txt]
+ways = calibre, calibre:epub > pandoc
+
+[lit2pdf]
+ways = calibre
+
+[pdb2epub]
+ways = calibre
+note = A Palm e-book, read by Calibre.
+
+[pdb2htm]
+ways = calibre:epub > pandoc
+
+[pdb2md]
+ways = calibre:epub > pandoc
+
+[pdb2docx]
+ways = calibre:epub > pandoc
+
+[pdb2txt]
+ways = calibre, calibre:epub > pandoc
+
+[pdb2pdf]
+ways = calibre
+
+[epub2mobi]
+ways = calibre
+
+[epub2azw3]
+ways = calibre
+note = AZW3 is the Kindle format Calibre writes best; a Kindle also takes the EPUB itself.
+
+[epub2pdf]
+ways = calibre
+note = Without Calibre, epub2md then md2pdf, as for any pair.
+
+[docx2mobi]
+ways = pandoc:epub > calibre
+
+[docx2azw3]
+ways = pandoc:epub > calibre
+
+[htm2mobi]
+ways = pandoc:epub > calibre
+
+[htm2azw3]
+ways = pandoc:epub > calibre
+
+[md2mobi]
+ways = pandoc:epub > calibre
+
+[md2azw3]
+ways = pandoc:epub > calibre
+
+[srt2txt]
+ways = transcript
+note = Reading text, as KeyLine's vtt2txt made; srt2csv keeps every caption with its times.
+
+[srt2md]
+ways = transcript
+
+[srt2htm]
+ways = transcript:md > pandoc, transcript:md > markdown
+
+[srt2docx]
+ways = transcript:md > pandoc
+
+[vtt2txt]
+ways = transcript
+note = Reading text, as KeyLine's vtt2txt made; vtt2csv keeps every caption with its times.
+
+[vtt2md]
+ways = transcript
+
+[vtt2htm]
+ways = transcript:md > pandoc, transcript:md > markdown
+
+[vtt2docx]
+ways = transcript:md > pandoc
+
+[ipynb2md]
+ways = pandoc
+note = A Jupyter notebook, which Pandoc reads (KeyLine's ipynb2htm).
+
+[ipynb2htm]
+ways = pandoc
+
+[ipynb2docx]
+ways = pandoc
+
+[rst2md]
+ways = pandoc
+note = A reStructuredText document, which Pandoc reads (KeyLine's rst2htm).
+
+[rst2htm]
+ways = pandoc
+
+[rst2docx]
+ways = pandoc

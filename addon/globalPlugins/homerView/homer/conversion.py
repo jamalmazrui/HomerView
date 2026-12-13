@@ -15,6 +15,7 @@ sTarget is a path, or just a type such as "md", which writes beside the source.
 Each conversion is logged with its route, its steps and its time.
 """
 import glob
+import html
 import os
 import pathlib
 import re
@@ -94,6 +95,119 @@ def typeOf(sPath):
     return sType
 
 
+# ---------- inix tables in any Markdown file (1.452.0) ----------
+#
+# The twin of InixTable.expandMarkdownText in exec\CSharp\Inix.cs, rule for rule, so a Python app and a C# app make
+# the same table from the same file; scripts\testReportTemplate proves both on the same cases. A fenced block whose
+# info string is exactly "inix" holds records, one section each, and becomes a Markdown table (a grid table when a
+# cell spans lines); a [Global] section beside records may set caption and fields. Fences open and close as
+# CommonMark says, so a block inside another fence is left as written; a block left open is left as written too, and
+# named in lsExpandProblems.
+
+lsExpandProblems = []
+reInixFence = re.compile(r"(?im)^[ \t]*(```+|~~~+)[ \t]*inix[ \t]*\r?$")
+
+
+def hasInixBlock(sText):
+    return bool(reInixFence.search(sText or ""))
+
+
+def fenceOpens(sLine):
+    """(character, length, info string) for a line that opens a fence, else None."""
+    sTrim = (sLine or "").lstrip(" \t")
+    if len(sTrim) < 3 or sTrim[0] not in "`~": return None
+    i = 0
+    while i < len(sTrim) and sTrim[i] == sTrim[0]: i += 1
+    if i < 3: return None
+    sInfo = sTrim[i:]
+    if sTrim[0] == "`" and "`" in sInfo: return None
+    return (sTrim[0], i, sInfo)
+
+
+def fenceCloses(sLine, cFence, iLength):
+    sTrim = (sLine or "").strip(" \t")
+    return len(sTrim) >= iLength and all(c == cFence for c in sTrim)
+
+
+def inixBlockTable(lsLines):
+    """An inix block's records as Markdown, as Inix.cs's renderBlock writes them."""
+    import inix
+    lSections = inix.parseLines(lsLines)
+    sCaption, lsWanted, lsFields, ldRows = "", None, [], []
+    # Python's reader keeps an implicit Global for comments and blank lines, where C#'s keeps none; only sections that
+    # hold a value count, so "Global beside records" means the same in both.
+    lSections = [o for o in lSections if any(not p.bLiteral for p in o.lPairs)]
+    for oSection in lSections:
+        lPairs = [p for p in oSection.lPairs if not p.bLiteral]
+        if oSection.sName.lower() == "global" and len(lSections) > 1:
+            for p in lPairs:
+                if p.sKey.lower() == "caption": sCaption = p.sValue
+                if p.sKey.lower() == "fields": lsWanted = [s.strip() for s in re.split(r"[,\n]", p.sValue) if s.strip()]
+            continue
+        dRow = {}
+        for p in lPairs:
+            if p.sKey.lower() not in dRow: dRow[p.sKey.lower()] = p.sValue or ""
+            if p.sKey.lower() not in [s.lower() for s in lsFields]: lsFields.append(p.sKey)
+        ldRows.append(dRow)
+    if lsWanted:
+        lsOrdered = [s for s in lsWanted if s.lower() in [x.lower() for x in lsFields]]
+        if lsOrdered: lsFields = lsOrdered
+    if not lsFields: return "\r\n"
+    llValues = [[d.get(s.lower(), "") for s in lsFields] for d in ldRows]
+    bMultiline = any("\n" in v or "\r" in v for lsRow in llValues for v in lsRow)
+    lsOut = [""]
+    if bMultiline:
+        def cellLines(sValue): return (sValue or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        lllRows = [[cellLines(s) for s in lsFields]] + [[cellLines(v) for v in lsRow] for lsRow in llValues]
+        aWidths = [max(3, max(len(sLine) for llRow in lllRows for sLine in llRow[i])) for i in range(len(lsFields))]
+        def rule(cFill): return "+" + "".join(cFill * (w + 2) + "+" for w in aWidths)
+        lsOut.append(rule("-"))
+        for iRow, llRow in enumerate(lllRows):
+            for iLine in range(max(1, max(len(l) for l in llRow))):
+                lsOut.append("|" + "".join(" " + (llRow[i][iLine] if iLine < len(llRow[i]) else "").ljust(aWidths[i]) + " |" for i in range(len(lsFields))))
+            lsOut.append(rule("=" if iRow == 0 else "-"))
+    else:
+        def mdRow(lsValues): return "|" + "".join(" " + (v or "").replace("|", "\\|").replace("\r\n", "<br>").replace("\r", "<br>").replace("\n", "<br>") + " |" for v in lsValues)
+        lsOut.append(mdRow(lsFields))
+        lsOut.append("|" + " --- |" * len(lsFields))
+        lsOut += [mdRow(lsRow) for lsRow in llValues]
+    if sCaption: lsOut += ["", ": " + sCaption.replace("\r", " ").replace("\n", " ")]
+    lsOut.append("")
+    return "\r\n".join(lsOut) + "\r\n"
+
+
+def expandMarkdownText(sText):
+    """The Markdown text with each bare inix block made a table; see the notes above."""
+    del lsExpandProblems[:]
+    lsOut, lsBlock, lsBlockRaw, tFence, iBlockLine = [], None, None, None, 0
+    for iLine, sLine in enumerate((sText or "").replace("\r\n", "\n").split("\n")):
+        if tFence is None:
+            tOpen = fenceOpens(sLine)
+            if tOpen:
+                tFence = tOpen
+                if tOpen[2].strip().lower() == "inix":
+                    lsBlock, lsBlockRaw, iBlockLine = [], [sLine], iLine + 1
+                    continue
+            lsOut.append(sLine + "\r\n")
+            continue
+        if fenceCloses(sLine, tFence[0], tFence[1]):
+            tFence = None
+            if lsBlock is not None:
+                lsOut.append(inixBlockTable(lsBlock))
+                lsBlock = lsBlockRaw = None
+                continue
+            lsOut.append(sLine + "\r\n")
+            continue
+        if lsBlock is not None:
+            lsBlock.append(sLine); lsBlockRaw.append(sLine)
+            continue
+        lsOut.append(sLine + "\r\n")
+    if lsBlockRaw is not None:
+        lsOut += [s + "\r\n" for s in lsBlockRaw]
+        lsExpandProblems.append("the inix block opened on line %d is not closed, so it was left as written" % iBlockLine)
+    return "".join(lsOut)
+
+
 # ---------- the engines: present or not ----------
 
 def findProgram(sName, lsWindowsPaths=()):
@@ -110,14 +224,17 @@ def findProgram(sName, lsWindowsPaths=()):
 def programFor(sEngine):
     if sEngine == "pandoc": return findProgram("pandoc", [r"%ProgramFiles%\Pandoc\pandoc.exe", r"%LOCALAPPDATA%\Pandoc\pandoc.exe"])
     if sEngine == "tesseract": return findProgram("tesseract", [r"%ProgramFiles%\Tesseract-OCR\tesseract.exe"])
+    # CALIBRE (kit 1.469.0), for KeyLine's help files and Kindle books: its converter is ebook-convert.
+    if sEngine == "calibre": return findProgram("ebook-convert", [r"%ProgramFiles%\Calibre2\ebook-convert.exe",
+        r"%ProgramFiles(x86)%\Calibre2\ebook-convert.exe", r"%LOCALAPPDATA%\Programs\Calibre2\ebook-convert.exe"])
     if sEngine == "edge": return findProgram("msedge", [r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
         r"%ProgramFiles%\Microsoft\Edge\Application\msedge.exe", r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"])
     return ""
 
 
 def engineAvailable(sEngine):
-    if sEngine in ("copy", "json", "markdown", "page", "records", "sqlite", "table", "zipxml"): return True
-    if sEngine in ("edge", "pandoc"): return bool(programFor(sEngine))
+    if sEngine in ("copy", "json", "markdown", "page", "records", "sqlite", "table", "transcript", "zipxml"): return True
+    if sEngine in ("calibre", "edge", "pandoc"): return bool(programFor(sEngine))
     if sEngine == "ocr":
         try: import pypdfium2
         except ImportError: return False
@@ -152,8 +269,8 @@ def plan(sSource, sTargetType):
 
 # ---------- running each engine: (source path, target type, output path) ----------
 
-def run(lsCommand, sWhat):
-    oDone = subprocess.run(lsCommand, capture_output=True, timeout=iTimeoutSeconds, creationflags=iNoWindow)
+def run(lsCommand, sWhat, sWorkDir=None):
+    oDone = subprocess.run(lsCommand, capture_output=True, timeout=iTimeoutSeconds, creationflags=iNoWindow, cwd=sWorkDir or None)
     if oDone.returncode != 0:
         raise RuntimeError("%s failed (exit %d): %s" % (sWhat, oDone.returncode, oDone.stderr.decode("utf-8", "replace")[:400]))
 
@@ -173,7 +290,73 @@ def enginePandoc(sSource, sTo, sOut):
     if sTo in ("htm", "html", "docx", "epub", "odt", "rtf"): lsCommand.append("--standalone")
     # Math as MathML (1.77.0), which screen readers read as math; a page without math is unchanged.
     if sTo in ("htm", "html"): lsCommand.append("--mathml")
-    run(lsCommand, "Pandoc")
+    # MARKDOWN'S OWN FOLDER, AND ITS CITATIONS (kit 1.468.0), as Conversion.cs: a Markdown source runs in its own folder,
+    # which is on the resource path, so its images and bibliography are found; a citation or a named bibliography adds
+    # --citeproc.
+    sWorkDir = None
+    if typeOf(sSource) == "md":
+        sWorkDir = os.path.dirname(os.path.abspath(sSource))
+        lsCommand[1] = os.path.abspath(sSource)
+        lsCommand[lsCommand.index("-o") + 1] = os.path.abspath(sOut)
+        lsCommand.append("--resource-path=" + sWorkDir + os.pathsep + ".")
+        try:
+            sMarkdown = open(sSource, encoding="utf-8-sig", errors="replace").read()
+            if re.search(r"(?m)^(bibliography|references)\s*:", sMarkdown) or re.search(r"\[[^\]\r\n]*(?<![\w.])@[A-Za-z0-9_]", sMarkdown):
+                lsCommand.append("--citeproc")
+        except OSError: pass
+    run(lsCommand, "Pandoc", sWorkDir)
+
+
+# CALIBRE (kit 1.469.0, from KeyLine's chm2htm, calibre2mobi and the rest): a compiled help file, a Kindle or other
+# e-book in, or a Kindle book out. ebook-convert names each format by the file's extension, so the output keeps the
+# target's own.
+def engineCalibre(sSource, sTo, sOut):
+    run([programFor("calibre"), os.path.abspath(sSource), os.path.abspath(sOut)], "Calibre")
+
+
+# TRANSCRIPT (kit 1.469.0, from KeyLine's vtt2txt): captions as reading text. As Conversion.transcriptText does.
+def captionSeconds(sStamp):
+    """Seconds in a caption time, such as 00:01:02.345, 01:02.345 or the subtitle form 00:01:02,345; -1 if unreadable."""
+    oMatch = re.match(r"^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$", sStamp.strip())
+    if not oMatch: return -1.0
+    return int(oMatch.group(1) or 0) * 3600 + int(oMatch.group(2)) * 60 + int(oMatch.group(3)) + int(oMatch.group(4).ljust(3, "0")) / 1000.0
+
+
+def transcriptText(sText):
+    """Plain reading text from WebVTT or SubRip captions: no header, cue numbers, times or tags; a caption repeated by
+    rolling captions said once; a new paragraph after a pause of 3 seconds or more, or at a sentence end past 800 characters."""
+    lsParagraphs, lsCurrent, lsRecent = [], [], []
+    nLastEnd, bSkip, iLength = -1.0, False, 0
+    for sRaw in sText.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        sLine = sRaw.strip().lstrip("﻿")
+        if not sLine: bSkip = False; continue
+        if bSkip: continue
+        if sLine.startswith("WEBVTT") or re.match(r"^(Kind|Language):", sLine): continue
+        if re.match(r"^(NOTE|STYLE|REGION)\b", sLine): bSkip = True; continue
+        if re.match(r"^\d+$", sLine): continue
+        if "-->" in sLine:
+            lsTimes = sLine.split("-->")
+            nStart = captionSeconds(lsTimes[0])
+            nEnd = captionSeconds(lsTimes[1].strip().split(" ")[0])
+            if lsCurrent and nLastEnd >= 0 and nStart >= 0 and nStart - nLastEnd >= 3:
+                lsParagraphs.append(" ".join(lsCurrent)); lsCurrent, iLength = [], 0
+            if nEnd >= 0: nLastEnd = nEnd
+            continue
+        sLine = re.sub(r"<[^>]*>", "", sLine)
+        sLine = re.sub(r"\{\\[^}]*\}", "", sLine)
+        sLine = re.sub(r"\s+", " ", html.unescape(sLine)).strip()
+        if not sLine or sLine in lsRecent: continue
+        lsRecent = (lsRecent + [sLine])[-2:]
+        lsCurrent.append(sLine); iLength += len(sLine) + 1
+        if iLength > 800 and re.search(r"[.!?][\"')\]]*$", sLine):
+            lsParagraphs.append(" ".join(lsCurrent)); lsCurrent, iLength = [], 0
+    if lsCurrent: lsParagraphs.append(" ".join(lsCurrent))
+    return "\n\n".join(lsParagraphs) + ("\n" if lsParagraphs else "")
+
+
+def engineTranscript(sSource, sTo, sOut):
+    with open(sSource, "rb") as oIn: sText = decodeText(oIn.read())
+    with open(sOut, "w", encoding="utf-8-sig", newline="\r\n") as oOut: oOut.write(transcriptText(sText))
 
 
 def enginePdfText(sSource, sTo, sOut):
@@ -713,7 +896,109 @@ def tableWrite(sOut, sTo, lsFields, llRows):
         raise ValueError("the table engine writes csv, tsv, inix, md, txt, xlsx, and through Pandoc docx, epub, htm, odt and rtf; not " + sTo)
 
 
+# ---------- a Markdown file as a workbook (1.453.0, 12 December 2026) ----------
+#
+# The twin of Table.markdownWorkbook in exec\CSharp\Table.cs, rule for rule: each pipe table
+# becomes a worksheet named by the heading above it; a plain number (42, -3.5, 0.25, not 02134
+# or 1,234) is written as a number; a cell starting with = is a formula only when the front
+# matter says formulas: yes, so a Markdown file made from someone else's PDF or page on the way
+# to a workbook keeps such a cell as text; front matter, fenced code and tables inside fences
+# are skipped; the header row is always text. Why: EdSharp's Workbook template, and Jamal's wish
+# to promote EdSharp's Office output -- a workbook whose numbers are text is not worth promoting.
+
+reWorkbookNumber = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
+
+
+def isSeparatorRow(sLine):
+    s = (sLine or "").strip()
+    return "-" in s and "|" in s and bool(re.match(r"^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$", s))
+
+
+def sheetName(sHeading, iSheet, setUsed):
+    s = re.sub(r"[*_`]", "", sHeading or "")
+    s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"[\[\]:*?/\\]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip().strip("'")
+    if len(s) > 31: s = s[:31].strip()
+    if not s: s = "Sheet%d" % iSheet
+    sName, iCopy = s, 2
+    while sName.lower() in setUsed:
+        sSuffix = " %d" % iCopy
+        sName = (s[:31 - len(sSuffix)].strip() if len(s) + len(sSuffix) > 31 else s) + sSuffix
+        iCopy += 1
+    setUsed.add(sName.lower())
+    return sName
+
+
+def markdownSheets(sText):
+    """([(sheet name, rows)], formulas allowed) for a Markdown text, as Table.markdownSheets reads it."""
+    lsLines = (sText or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    bFormulas, i = False, 0
+    while i < len(lsLines) and not lsLines[i].strip(): i += 1
+    if i < len(lsLines) and lsLines[i].strip() == "---":
+        i += 1
+        while i < len(lsLines):
+            sMeta = lsLines[i].strip()
+            if sMeta in ("---", "..."): i += 1; break
+            if re.match(r"""^formulas\s*:\s*['"]?(yes|true|on)['"]?\s*$""", sMeta, re.I): bFormulas = True
+            i += 1
+    lSheets, sHeading, tFence, setUsed = [], "", None, set()
+    while i < len(lsLines):
+        sLine = lsLines[i]
+        if tFence:
+            if fenceCloses(sLine, tFence[0], tFence[1]): tFence = None
+            i += 1; continue
+        tOpen = fenceOpens(sLine)
+        if tOpen: tFence = tOpen; i += 1; continue
+        oHeading = re.match(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$", sLine)
+        if oHeading: sHeading = oHeading.group(1); i += 1; continue
+        if "|" not in sLine or i + 1 >= len(lsLines) or not isSeparatorRow(lsLines[i + 1]): i += 1; continue
+        llRows = [markdownCells(sLine)]
+        i += 2
+        while i < len(lsLines) and lsLines[i].strip() and "|" in lsLines[i]:
+            llRows.append(markdownCells(lsLines[i])); i += 1
+        lSheets.append((sheetName(sHeading, len(lSheets) + 1, setUsed), llRows))
+    return lSheets, bFormulas
+
+
+def markdownWorkbook(sSource, sOut):
+    import zipfile
+    from xml.sax.saxutils import escape
+    lSheets, bFormulas = markdownSheets(decodeText(open(sSource, "rb").read()))
+    if not lSheets: raise ValueError("no table was found in " + os.path.basename(sSource))
+    sNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    sRelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    def attr(s): return escape(s, {'"': "&quot;", "'": "&apos;"})
+    with zipfile.ZipFile(sOut, "w", zipfile.ZIP_DEFLATED) as oZip:
+        oZip.writestr("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                      + "".join('<Override PartName="/xl/worksheets/sheet%d.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' % i for i in range(1, len(lSheets) + 1)) + "</Types>")
+        oZip.writestr("_rels/.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="%s/officeDocument" Target="xl/workbook.xml"/></Relationships>' % sRelNs)
+        oZip.writestr("xl/workbook.xml", '<workbook xmlns="%s" xmlns:r="%s"><sheets>%s</sheets>%s</workbook>' % (sNs, sRelNs,
+                      "".join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (attr(sName), i, i) for i, (sName, llRows) in enumerate(lSheets, 1)),
+                      '<calcPr fullCalcOnLoad="1"/>' if bFormulas else ""))
+        oZip.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>'
+                      % "".join('<Relationship Id="rId%d" Type="%s/worksheet" Target="worksheets/sheet%d.xml"/>' % (i, sRelNs, i) for i in range(1, len(lSheets) + 1)))
+        for iSheet, (sName, llRows) in enumerate(lSheets, 1):
+            if len(llRows) > 1048576: raise ValueError("the table %s is larger than Excel allows" % sName)
+            lsXml = ['<worksheet xmlns="%s"><sheetData>' % sNs]
+            for iRow, lsRow in enumerate(llRows, 1):
+                lsXml.append('<row r="%d">' % iRow)
+                for iCol, sValue in enumerate(lsRow):
+                    sValue = sValue or ""
+                    if not sValue: continue
+                    if len(sValue) > 32767: raise ValueError("a value is longer than an Excel cell holds")
+                    sRef = "%s%d" % (xlsxColumn(iCol), iRow)
+                    if iRow > 1 and reWorkbookNumber.match(sValue): lsXml.append('<c r="%s"><v>%s</v></c>' % (sRef, sValue))
+                    elif iRow > 1 and bFormulas and len(sValue) > 1 and sValue[0] == "=": lsXml.append('<c r="%s"><f>%s</f></c>' % (sRef, attr(sValue[1:])))
+                    else: lsXml.append('<c r="%s" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>' % (sRef, attr(sValue)))
+                lsXml.append("</row>")
+            lsXml.append("</sheetData></worksheet>")
+            oZip.writestr("xl/worksheets/sheet%d.xml" % iSheet, "".join(lsXml))
+
+
 def engineTable(sSource, sTo, sOut):
+    # A Markdown file to a workbook: every table its own sheet (1.453.0; markdownWorkbook says why).
+    if typeOf(sSource) == "md" and sTo == "xlsx": return markdownWorkbook(sSource, sOut)
     lsFields, llRows = tableRead(sSource)
     if not lsFields: raise ValueError("no table was found in " + os.path.basename(sSource))
     tableWrite(sOut, sTo, lsFields, llRows)
@@ -1381,7 +1666,7 @@ def engineEdge(sSource, sTo, sOut):
         shutil.rmtree(sProfile, ignore_errors=True)
 
 
-dEngines = {"copy": engineCopy, "edge": engineEdge, "records": engineRecords, "sqlite": engineSqlite, "markdown": engineMarkdown, "ocr": engineOcr, "officecom": engineOfficeCom,
+dEngines = {"calibre": engineCalibre, "transcript": engineTranscript, "copy": engineCopy, "edge": engineEdge, "records": engineRecords, "sqlite": engineSqlite, "markdown": engineMarkdown, "ocr": engineOcr, "officecom": engineOfficeCom,
               "json": engineJson, "page": enginePage, "pandoc": enginePandoc, "table": engineTable, "pdfstructure": enginePdfStructure, "pdftext": enginePdfText, "zipxml": engineZipXml}
 
 
@@ -1958,8 +2243,31 @@ def convert(sSource, sTarget, dOptions=None):
         say("%s -> %s by %s in %d ms" % (sSource, sOut, sMediaWay, iMs))
         return {"path": sOut, "route": sMediaWay, "ms": iMs, "skipped": []}
     sTo = typeOf(sTo)
+    # INIX TABLES IN ANY MARKDOWN FILE (1.452.0), as Conversion.cs's convert: a .md or .markdown source is
+    # expanded first, in a copy with its own name in a folder of its own; a .md file with no inix block goes as it is.
+    sExpandDir = ""
+    if typeOf(sSource) == "md":
+        sText = decodeText(open(sSource, "rb").read())
+        bBlocks = hasInixBlock(sText)
+        if bBlocks or os.path.splitext(sSource)[1].lower() != ".md":
+            sExpandDir = tempfile.mkdtemp(prefix="HomerMarkdown_")
+            sCopy = os.path.join(sExpandDir, os.path.splitext(os.path.basename(sSource))[0] + ".md")
+            open(sCopy, "w", encoding="utf-8-sig", newline="").write(expandMarkdownText(sText) if bBlocks else sText)
+            for sProblem in (lsExpandProblems if bBlocks else []): say("%s: %s" % (os.path.basename(sSource), sProblem))
+            sSource = sCopy
+    try: return convertSource(sSource, sOut, sTo)
+    finally:
+        if sExpandDir: shutil.rmtree(sExpandDir, ignore_errors=True)
+
+
+def convertSource(sSource, sOut, sTo):
+    """convert's middle, from an expanded source: the route, else through a hub."""
     sHub = hubFor(typeOf(sSource), sTo)
     lRoutes = loadTable().get(typeOf(sSource), {}).get(sTo)
+    if not lRoutes and not sHub and typeOf(sSource) == sTo == "md":
+        # .markdown to .md: the expanded copy is the result, as Conversion.cs's text fallback gives it.
+        shutil.copyfile(sSource, sOut)
+        return {"path": sOut, "route": "inix tables expanded", "ms": 0, "skipped": []}
     if not lRoutes and not sHub: raise ValueError("no route from .%s to .%s" % (typeOf(sSource), sTo))
     sDirect = ""
     if lRoutes:

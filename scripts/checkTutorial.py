@@ -241,6 +241,11 @@ def checkOne(sScript, bFirst):
         # the transcript. Put what follows the reader in a step of its own.
         if len([s for s in dStep.get("Say", []) if s]) > 1:
             problem(sScript, iAt, "more than one Say line; only the first is spoken, so give the next its own [step]")
+        # ONE KEY A STEP (kit 1.468.0, 13 December 2026). DbDo's Tutorial 9 had Key=Control+F, Type=vibe, Key=Enter in one
+        # step; the walk pressed only the step's first key, so the filter prompt never opened and "vibe" went to the grid,
+        # 7 of 13 lines heard. A key pressed on the way to the step's own key is Before=.
+        if len([s for s in dStep.get("Key", []) if s]) > 1:
+            problem(sScript, iAt, "more than one Key line; the walk presses one, so put the keys pressed on the way in Before=")
         checkKeyName(sScript, iAt, sKey)
         if sKey and not lsHear:
             sNext = firstOf(lsSteps[iAt], "Say") if iAt < len(lsSteps) else ""
@@ -315,6 +320,35 @@ def loadKind():
             return kind.projectKind
     return lambda sFolder: ("app", "kind.py was not found, so taken to be an app")
 
+# EVERY HELP KEY SHOWN (kit 1.443.0, 10 December 2026). Jamal took it that the walks showed every help feature -- F1,
+# Shift+F1, Control+Slash, the tutorials, the hotkey lists -- and they did not: most were named by the host and never
+# pressed, and one walk named the wrong key. A help key the app binds is shown when some walk presses it, as walk 9
+# does with the Key Describer on, so the key says what it does and opens nothing. The help commands are the suite's;
+# the keys are the app's own, from configs\Hotkeys.inix or configs\<App>.inix, so an app without a command is not
+# asked for it. A notice, never a problem: it says what a set still lacks.
+lsHelpCommands = ["Documentation", "ReadMe", "History of Changes", "About", "What This Does", "Where Am I",
+                  "Key Describer Toggle", "Alternate Menu", "Context Menu", "Play Tutorials"]
+
+def helpKeysNotice(sRoot, lsScripts):
+    """A notice for each help command the app binds to a key that no walk presses."""
+    sApp = os.path.basename(os.path.abspath(sRoot))
+    dKeys = {}
+    for sConfig in (os.path.join(sRoot, "configs", "Hotkeys.inix"), os.path.join(sRoot, "configs", sApp + ".inix")):
+        if not os.path.isfile(sConfig): continue
+        for oMatch in re.finditer(r"(?m)^([A-Za-z][^=\n]*?)\s*=\s*([^,\n]*),", open(sConfig, "rb").read().decode("utf-8-sig")):
+            sName, sKey = oMatch.group(1).strip(), oMatch.group(2).split(" or ")[0].strip()
+            if sName in lsHelpCommands and sKey and sKey.lower() != "none": dKeys.setdefault(sName, sKey)
+    if not dKeys: return
+    lsPressed = set()
+    for sScript in lsScripts:
+        if not os.path.isfile(sScript): continue
+        for sKey in re.findall(r"(?mi)^\s*Key\s*=\s*(\S.*?)\s*$", open(sScript, "rb").read().decode("utf-8-sig")): lsPressed.add(sKey.lower())
+    lsMissing = ["%s (%s)" % (sName, dKeys[sName]) for sName in lsHelpCommands if sName in dKeys and dKeys[sName].lower() not in lsPressed]
+    logLine("help keys: bound %d, pressed in a walk %d" % (len(dKeys), len(dKeys) - len(lsMissing)))
+    if lsMissing:
+        notice("no walk presses %s: show each, as walk 9 can with the Key Describer on, so it says what it does and opens nothing" % ", ".join(lsMissing))
+
+
 def main():
     global oLog
     sRoot = projectRoot(os.path.dirname(os.path.abspath(__file__)))
@@ -355,7 +389,7 @@ def main():
     # measures the audio itself and says what runs under or over.
     for sScript in lsScripts:
         sBase = os.path.basename(sScript)
-        iSteps = readText(sScript).count("[step]") if "readText" in globals() else open(sScript, "rb").read().decode("utf-8-sig").count("[step]")
+        iSteps = open(sScript, "rb").read().decode("utf-8-sig").count("[step]")
         mNum = re.match(r"Tutorial_(\d)_", sBase)
         sNum = mNum.group(1) if mNum else ""
         # Step counts are a guess at length; the tool's measurement of the
@@ -409,6 +443,7 @@ def main():
         # the full ten and walk 9 is always the conclusion.
         for sNum in ("2", "3", "4", "5", "6", "7", "8"):
             if sNum not in dHave: notice("the pattern wants task walk %s; the seven tasks are numbered 2 to 8" % sNum)
+        helpKeysNotice(sRoot, lsScripts)
     for sText in lsProblems: say("  " + sText)
     if lsNotices:
         say("  Notices -- work to do, never a reason to stop the build:")

@@ -46,6 +46,21 @@ def sExportText(sValue):
     if not sValue or sPartSeparator not in sValue: return sValue or ""
     return sExportSeparator.join(aPartsOf(sValue))
 
+iLineLimit = 80
+
+
+def itemLine(sName, lsDetails=(), sDescription=""):
+    """Name (details): description -- the kit's line pattern, as Util.itemLine in C# (1.469.0). The name comes first, the
+    details in parentheses, most useful first, dropped from the end while name and parentheses pass 80 characters
+    (WCAG 1.4.8's limit, and an 80-cell braille display's line); a description follows a colon and may run on."""
+    sLine = (sName or "").strip()
+    lsKept = [s.strip() for s in lsDetails if s and s.strip()]
+    while len(lsKept) > 1 and len("%s (%s)" % (sLine, ", ".join(lsKept))) > iLineLimit: lsKept.pop()
+    if lsKept: sLine += " (%s)" % ", ".join(lsKept)
+    if sDescription and sDescription.strip(): sLine += ": " + sDescription.strip()
+    return sLine
+
+
 def formatBytes(lBytes):
     """A size as a person would say it rather than as a number of bytes."""
     try:

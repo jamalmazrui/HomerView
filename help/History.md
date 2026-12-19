@@ -1,6 +1,10 @@
 ﻿
 
 
+## 18 December 2026, night -- walk 7 tries a pattern first
+
+- **Walk 7 shows a name pattern and the test fetch.** It also had a step marking files with Space, which Web Download never offered; that step is gone.
+
 ## 18 December 2026 -- Web Download takes urlFido's name patterns
 
 - **A type in Web Download can be a name pattern, as in urlFido.** `*report*.pdf` takes only the PDFs whose names say report; `pdf`, `.pdf` and `*.pdf` all mean PDF files. This works with NVDA and with JAWS.

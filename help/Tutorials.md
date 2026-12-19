@@ -1218,7 +1218,7 @@ Screen reader:
 
 ## 7 - Gather Files from a Page
 
-Alt plus Shift plus W, Web Download, lists the documents on a page by kind, fetches the ones you choose with the browser's own sign-in, and names each as it arrives.
+Alt plus Shift plus W, Web Download, lists the documents on a page by kind, fetches the kinds you choose, or only the files whose names fit a pattern, with the browser's own sign-in, and names each as it arrives; a test fetch lists them first.
 
 **Before you start:** HomerView is open on a page with documents on it, such as an agency's publications.
 
@@ -1340,21 +1340,44 @@ Confirm the wording with a live run: buildTutorials -live.
 
 For many pages at once, urlFido, another Homer program, fetches the same way from a list; Web Download suits the page you are on.
 
-### Step 16: Space
+### Step 16: Alt+Shift+W
 
-Web Download lists the files on the page; Space marks the ones wanted, and Enter fetches them.
+Like urlFido, Web Download also takes a name pattern, to fetch only some of a kind. Alt plus Shift plus W again.
 
 Screen reader:
 
-- checked
+- pdf: PDF document, 11. docx: Word document, 6. html: Web page, 1.
+
+### Step 17: Alt+T
+
+Alt plus T goes to Types to download. I type star report star dot p d f: only the PDFs whose names say report.
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 17
+### Step 18: Alt+L
 
-Files arrive one at a time, under the names the site gives them, in the page's folder.
+To try it first, Alt plus L checks List the files without downloading them, urlFido's test fetch.
 
-### Step 18: Shift+F4
+Screen reader:
+
+- List the files without downloading them (test fetch) check box, checked
+
+### Step 19: Enter
+
+Enter. A box names what would come, and nothing is fetched.
+
+Screen reader:
+
+- Test fetch
+- 3 files would be downloaded:
+
+The count depends on the page. Confirm with a live run: buildTutorials -live.
+
+### Step 20: Escape
+
+Escape closes it. Run again without the check, and Enter fetches just those three.
+
+### Step 21: Shift+F4
 
 Shift plus F4 says the names of the open tabs, and F4 lists them to switch between pages, when files come from several.
 
@@ -1364,21 +1387,29 @@ Screen reader:
 
 Confirm the wording with a live run: buildTutorials -live.
 
-### Step 19
+### Step 22
 
 Each page keeps a folder of its own, so files from different pages never mix.
 
-### Step 20
+### Step 23
 
 What this walk taught. I name the command; the reader gives the key.
 
-### Step 21
+### Step 24
 
 Every document on a page.
 
 Screen reader:
 
 - Alt plus Shift plus W
+
+### Step 25
+
+Only the files whose names fit, listed first.
+
+Screen reader:
+
+- A name pattern, and List the files without downloading them
 
 **Something to try:** Gather every PDF from a publications page, then open its folder.
 

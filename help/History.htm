@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en-US" xml:lang="en-US">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.14" />
+  <meta name="generator" content="pandoc 3.15" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>History</title>
   <style>
@@ -141,6 +141,27 @@
     #TOC a:not(:hover) {
       text-decoration: none;
     }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
     span.smallcaps{font-variant: small-caps;}
     em, em em em, em em em em em {
       font-style: italic;
@@ -164,32 +185,15 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-    @media print {
-      html {
-        color-scheme: light only;
-      }
-      html, body, pre, code {
-        background-color: transparent;
-      }
-      body, a, a:visited, blockquote {
-        color: black;
-      }
-      pre, code {
-        padding: 0;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
-      }
-    }  </style>
+  </style>
 </head>
 <body>
 <h1>History</h1>
 <nav id="TOC" role="doc-toc" aria-label="Contents">
 <ul>
+<li><a href="#december-2026-web-download-takes-urlfidos-name-patterns"
+id="toc-december-2026-web-download-takes-urlfidos-name-patterns">18
+December 2026 – Web Download takes urlFido’s name patterns</a></li>
 <li><a href="#december-2026-controlf-says-the-line-it-finds-again"
 id="toc-december-2026-controlf-says-the-line-it-finds-again">5 December
 2026 – Control+F says the line it finds again</a></li>
@@ -407,6 +411,19 @@ versions</a></li>
 </ul>
 </nav>
 <main>
+<h2 id="december-2026-web-download-takes-urlfidos-name-patterns">18
+December 2026 – Web Download takes urlFido’s name patterns</h2>
+<ul>
+<li><strong>A type in Web Download can be a name pattern, as in
+urlFido.</strong> <code>*report*.pdf</code> takes only the PDFs whose
+names say report; <code>pdf</code>, <code>.pdf</code> and
+<code>*.pdf</code> all mean PDF files. This works with NVDA and with
+JAWS.</li>
+<li><strong>With NVDA, Web Download can list before it fetches.</strong>
+Check List the files without downloading them (Alt+L), urlFido’s test
+fetch, and a box names every file that would come, with nothing
+downloaded.</li>
+</ul>
 <h2 id="december-2026-controlf-says-the-line-it-finds-again">5 December
 2026 – Control+F says the line it finds again</h2>
 <ul>
@@ -420,6 +437,9 @@ JAWS.</strong> It now reads the factory scripts and key map of every
 installed JAWS, 2027 included, and fails if a JAWS command HomerView
 calls is missing from any version, or if a HomerView key hides a JAWS
 key without doing the same and more.</li>
+<li><strong>With text selected, Control+C runs JAWS’s own copy,</strong>
+so it copies and speaks exactly as JAWS does; with nothing selected it
+still copies the line under the cursor.</li>
 <li><strong>The HomerView menu, Alt+F10, is alphabetical again,</strong>
 and every command’s description starts with what it does. Five renamed
 commands had kept their old places.</li>

@@ -1982,7 +1982,12 @@ def whisperPaths():
     if not sProgram: return '', ''
     lsModels = [s for s in sorted(glob.glob(os.path.join(os.path.dirname(sProgram), 'ggml-*.bin'))) if 'silero' not in os.path.basename(s).lower()]
     lsModels.sort(key=lambda s: (0 if 'large-v3-turbo' in s else 1 if 'large' in s else 2 if 'medium' in s else 3))
-    return sProgram, (lsModels[0] if lsModels else '')
+    # A FASTER MODEL ON REQUEST (17 December 2026): the large turbo model heard TechTraining's recordings at about their
+    # own length, so hundreds of hours were waiting. HomerWhisperModel names a part of a model's file name (base.en,
+    # small) that a bulk job may ask for first; when no installed model matches, the usual choice stands.
+    sPrefer = os.environ.get('HomerWhisperModel', '').strip().lower()
+    lsPreferred = [s for s in lsModels if sPrefer and sPrefer in os.path.basename(s).lower()]
+    return sProgram, (lsPreferred[0] if lsPreferred else lsModels[0] if lsModels else '')
 
 
 def seconds(sClock):

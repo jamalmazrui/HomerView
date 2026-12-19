@@ -12,6 +12,7 @@ Referer, the browser's own user agent, the cookies the protocol reports for that
 address, and the Sec-Fetch set that a navigation from a link would produce.
 """
 
+import fnmatch
 import os
 import re
 import time
@@ -277,14 +278,51 @@ def describeExtensions(lExtensions, dCounts):
 
 
 def parseExtensions(sText):
-    """Accept a list written with or without leading periods, in any order."""
+    """Accept a list written with or without leading periods, in any order.
+
+    NAME PATTERNS, AS urlFido TAKES THEM (18 December 2026). urlFido accepts
+    pdf, .pdf, *.pdf and *newsletter*.pdf alike, and Jamal asked that HomerView
+    do what urlFido does wherever it can. A bare kind or *.kind is the kind; a
+    word with any other * or ? is kept whole, as a pattern for the file's
+    name, so *report*.pdf fetches only the PDFs whose names say report.
+    """
     lParts = re.split(r"[\s,;]+", str(sText or ""))
     lExtensions = []
     for sPart in lParts:
-        sPart = sPart.strip().lstrip(".").lower()
+        sPart = sPart.strip().lower()
+        if sPart.startswith("*.") and not re.search(r"[*?]", sPart[2:]):
+            sPart = sPart[2:]
+        if not re.search(r"[*?]", sPart):
+            sPart = sPart.lstrip(".")
         if sPart and sPart not in lExtensions:
             lExtensions.append(sPart)
     return sorted(lExtensions)
+
+
+def linkName(dLink):
+    """The file name a link would arrive under, unescaped, for matching a pattern."""
+    try:
+        sName = unquote(urlparse(dLink.get("url", "")).path.rsplit("/", 1)[-1])
+    except Exception:
+        sName = ""
+    return sName or dLink.get("text", "") or ""
+
+
+def linkWanted(dLink, lWanted):
+    """True when a link's kind is wanted, or its name fits a wanted pattern."""
+    sExtension = dLink.get("extension", "")
+    for sWanted in lWanted:
+        if re.search(r"[*?]", sWanted):
+            if fnmatch.fnmatchcase(linkName(dLink).lower(), sWanted):
+                return True
+        elif sWanted == sExtension:
+            return True
+    return False
+
+
+def chooseLinks(lLinks, lWanted):
+    """The links to fetch, in the page's order."""
+    return [d for d in lLinks if linkWanted(d, lWanted)]
 
 
 def getBrowserUserAgent(cdpSession, sSessionId):
@@ -476,9 +514,8 @@ def fetchOne(request, dLink, pathFolder, sFileUrl, sExtension):
 def downloadLinks(cdpSession, dAnalysis, lExtensions, functionAnnounce=None):
     """Download every link whose extension the user accepted."""
     logSection("Command: download files")
-    setWanted = set(lExtensions)
-    lChosen = [d for d in dAnalysis["links"] if d.get("extension") in setWanted]
-    homerLog.info(f"Downloading {len(lChosen)} files with extensions {sorted(setWanted)}")
+    lChosen = chooseLinks(dAnalysis["links"], lExtensions)
+    homerLog.info(f"Downloading {len(lChosen)} files for {sorted(lExtensions)}")
     if not lChosen:
         return {"failed": 0, "files": [], "folder": "", "saved": 0}
 

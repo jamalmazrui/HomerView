@@ -3501,6 +3501,28 @@ namespace Homer
         }
 
         /// <summary>
+        /// True when a link's kind is wanted, or its file name fits a wanted
+        /// pattern. lLink is kind, address, text, as DownloadLinks gives it.
+        /// </summary>
+        private static bool LinkWanted(List<string> lWanted, string[] lLink)
+        {
+            string sName = "";
+            try { sName = Uri.UnescapeDataString(Path.GetFileName(new Uri(lLink[1]).AbsolutePath)); }
+            catch (Exception) { sName = ""; }
+            if (sName == "" && lLink.Length > 2) sName = lLink[2];
+            foreach (string sWanted in lWanted)
+            {
+                if (sWanted.IndexOfAny(new char[] { '*', '?' }) >= 0)
+                {
+                    string sPattern = "^" + Regex.Escape(sWanted).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+                    if (Regex.IsMatch(sName, sPattern, RegexOptions.IgnoreCase)) return true;
+                }
+                else if (string.Equals(sWanted, lLink[0], StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Chooses the files and remembers everything needed to fetch them.
         ///
         /// urlFido SPEAKS EACH NAME BEFORE IT FETCHES, and success is the
@@ -3514,9 +3536,15 @@ namespace Homer
         private static string DownloadList(string sWanted)
         {
             var lWanted = new List<string>();
+            // NAME PATTERNS, AS urlFido TAKES THEM (18 December 2026): pdf, .pdf
+            // and *.pdf are the kind; a word with any other * or ? is a pattern
+            // for the file's name, so *report*.pdf takes only the PDFs whose
+            // names say report. The NVDA side's parseExtensions does the same.
             foreach (string sPart in Regex.Split(sWanted ?? "", "[\\s,;]+"))
             {
-                string sKind = sPart.Trim().TrimStart('.').ToLowerInvariant();
+                string sKind = sPart.Trim().ToLowerInvariant();
+                if (sKind.StartsWith("*.") && sKind.Substring(2).IndexOfAny(new char[] { '*', '?' }) < 0) sKind = sKind.Substring(2);
+                if (sKind.IndexOfAny(new char[] { '*', '?' }) < 0) sKind = sKind.TrimStart('.');
                 if (sKind != "") lWanted.Add(sKind);
             }
             if (lWanted.Count == 0)
@@ -3524,7 +3552,7 @@ namespace Homer
 
             var lChosen = new List<string[]>();
             foreach (string[] lLink in DownloadLinks())
-                if (InList(lWanted.ToArray(), lLink[0])) lChosen.Add(lLink);
+                if (LinkWanted(lWanted, lLink)) lChosen.Add(lLink);
             if (lChosen.Count == 0)
                 return "{\"error\":\"None of those kinds here\"}";
 

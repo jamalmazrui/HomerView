@@ -164,6 +164,12 @@ document, 6. html: Web page, 1." and offers you the sensible ones already filled
 in. Page addresses and script assets are listed but not chosen for you, since
 they are numerous and rarely wanted; type `html` if you want them.
 
+As with urlFido, a type can also be a name pattern: `*report*.pdf` takes only
+the PDFs whose names say report, and `*.pdf` is the same as `pdf`. To try a
+choice first, check **List the files without downloading them**, Alt+L: a box
+lists the names that would come, and nothing is fetched. (With JAWS, type the
+same patterns in the box Web Download shows.)
+
 Then each file is named aloud as it is fetched, and silence after a name means
 it arrived. Only a failure says anything more. At the end a message box gives
 the count, the folder and anything that did not come.

@@ -1664,7 +1664,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             # Translators: Label of the editable list of extensions.
             _("&Types to download, separated by spaces:"),
             " ".join(sorted(lDefault)), sName="types",
-            sTip=_("Every type found is listed above. Add or remove any of them here."))
+            sTip=_("Every type found is listed above. Add or remove any of them here. "
+                   "A name pattern such as *report*.pdf takes only the files whose names fit it."))
+        # TEST FETCH, FROM urlFido (18 December 2026): the same choice, answered
+        # with the names that would come, so a pattern can be tried before
+        # anything is fetched.
+        dialog.addCheckBox(
+            # Translators: Label of the check box that lists rather than downloads.
+            _("&List the files without downloading them (test fetch)"), False, sName="test")
         dialog.addBand()
         dResults = dialog.complete(["OK", "Cancel"], 0)
         if dResults.get("result") != wx.ID_OK:
@@ -1676,8 +1683,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             # Translators: Reported when the user cleared the extension list.
             ui.message(_("No file types were chosen"))
             return
-        iFiles = len([d for d in dAnalysis["links"] if d.get("extension") in set(lChosen)])
-        homerLog.info(f"User chose {lChosen}, {iFiles} files")
+        lLinks = download.chooseLinks(dAnalysis["links"], lChosen)
+        iFiles = len(lLinks)
+        homerLog.info(f"User chose {lChosen}, {iFiles} files, test fetch {bool(dResults.get('test'))}")
+        if not iFiles:
+            # Translators: Reported when nothing matched the chosen types.
+            ui.message(_("No files matched the types you chose"))
+            return
+        if dResults.get("test"):
+            lLines = [
+                # Translators: First line of a test fetch, for one file and for
+                # several. The placeholder is how many files would be downloaded.
+                _("1 file would be downloaded:") if iFiles == 1
+                else _("{count} files would be downloaded:").format(count=iFiles),
+            ]
+            lLines.extend("  " + download.fileNameForAnnouncement(d) for d in lLinks)
+            # Translators: Title of the test fetch results.
+            output.lines(_("Test fetch"), lLines)
+            return
         # Translators: Reported when downloading starts.
         ui.message(_("Downloading {count} files").format(count=iFiles))
         service.submit(

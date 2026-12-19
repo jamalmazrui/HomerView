@@ -1,6 +1,11 @@
 ﻿
 
 
+## 18 December 2026 -- Web Download takes urlFido's name patterns
+
+- **A type in Web Download can be a name pattern, as in urlFido.** `*report*.pdf` takes only the PDFs whose names say report; `pdf`, `.pdf` and `*.pdf` all mean PDF files. This works with NVDA and with JAWS.
+- **With NVDA, Web Download can list before it fetches.** Check List the files without downloading them (Alt+L), urlFido's test fetch, and a box names every file that would come, with nothing downloaded.
+
 ## 5 December 2026 -- Control+F says the line it finds again
 
 - **With JAWS, Control+F, Control+Shift+F and F3 say the line they land on again.** They called the part of JAWS's find that moves to the match without speaking. They now run JAWS's own find commands, the same ones Control+JAWSKey+F runs, so HomerView never does less than JAWS does on its own.

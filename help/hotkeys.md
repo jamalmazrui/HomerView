@@ -57,11 +57,12 @@ Homer programs, because F11 is the browser's own key for full screen.
 ## Reading the documentation
 
 - **About HomerView**, Alt+F1. Display version and release date, and where HomerView keeps its files.
-- **Copy Log**, Alt+Shift+L. Copy the session log to the clipboard as a file.
-- **Developer Notes**, no key. Open the notes on how HomerView is built and why.
+- **Announcement**, no key. Open the announcement of this version.
+- **Copy Log**, Control+F12, or Alt+Shift+L. Copy the session log to the clipboard as a file.
+- **Developer Guide**, no key. Open the guide for developers.
 - **History of Changes**, Control+Shift+F1. Open the history of HomerView's changes, newest first.
 - **Hotkeys**, no key. Open the list of every command and key.
-- **Project Announcement**, no key. Open the short description of HomerView, for passing on to somebody who has not met it.
+- **Play Tutorials**, Alt+F12. Play the spoken tutorials.
 - **ReadMe**, Alt+Shift+F1. Open the quick start.
 - **Session Log**, Control+Shift+L. Open a copy of this session's log, for working out what went wrong.
 - **User Guide**, no key. Open the HomerView guide.
@@ -147,7 +148,7 @@ Homer programs, because F11 is the browser's own key for full screen.
 - **List Names**, Alt+N. List the people, places, organizations and dates a page mentions, saved as Names.htm in the page's folder and opened. A rule-based engine reads the text, so it guesses; the report says so.
 - **Open Document**, Control+O. Open a Word file, spreadsheet, slide deck, PDF or ebook, converting it to a page so every command here works on it. Control+O opens in every program; this one opens more.
 - **Open Saved Page in EdSharp**, no key. Open a copy of this page that was saved or extracted earlier in EdSharp, to read or edit it as text. With none saved, it offers to save the page or extract its main content first.
-- **Page Folder in FileDir**, no key. Open this page's folder in FileDir, to work with what was saved from it, as Page Folder opens it in Explorer.
+- **Page Folder in FileDir**, Control+Shift+BackSlash. Open this page's folder in FileDir, to work with what was saved from it, as Page Folder opens it in Explorer.
 - **Query Web**, Alt+Q, or Alt+NVDA+Q. Look something up using free services that need no account: a definition, a place, the weather, a book. Q for Query.
 - **Report Accessibility**, no key. Test the page and write a report addressed to whoever publishes the site. Reached by Check Accessibility once an engine is chosen.
 - **Save Page**, Control+S. Save the page in any of nine formats. Control+S saves in every program; this one saves more ways.
@@ -156,9 +157,9 @@ Homer programs, because F11 is the browser's own key for full screen.
 
 ## The window and its tabs
 
-- **Tab Close Others**, Control+Shift+F4. Close every tab but the one you are reading. Control+F4 closes one tab, so Control+Shift+F4 closes the rest.
-- **Tab List**, F4. List the HomerView tabs and switches to the one you choose. F4 is the Homer window list, and Edge has two other keys for what F4 does there.
-- **Tab Names**, Shift+F4. Say the names of the open tabs without moving the keyboard anywhere.
+- **Close All but Current Window**, Control+Shift+F4. Close every window but the current one. Control+F4 closes one tab, so Control+Shift+F4 closes the rest.
+- **Current Windows**, F4. Switch to a window you pick from the list. F4 is the Homer window list, and Edge has two other keys for what F4 does there.
+- **Say Windows Open**, Shift+F4. Say how many windows are open, and their titles.
 
 ## Changing how HomerView behaves
 
@@ -176,5 +177,5 @@ Homer programs, because F11 is the browser's own key for full screen.
 ## Everything else
 
 - **Key Describer Toggle**, Control+F1. Turn key describing on or off: a key says its command instead of running it.
-- **Page Folder**, Alt+Shift+F. Open this page's folder in File Explorer, to browse what was saved from it. Nothing is created: if nothing has been saved from this page, it says so. Alt+Shift+F, beside Alt+Shift+W which fills the folder.
+- **Page Folder**, Alt+BackSlash, or Alt+Shift+F. Open this page's folder in File Explorer, to browse what was saved from it. Nothing is created: if nothing has been saved from this page, it says so. Alt+Shift+F, beside Alt+Shift+W which fills the folder.
 

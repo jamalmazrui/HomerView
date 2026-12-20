@@ -65,6 +65,27 @@ key does nothing here. Your own program gets it instead
 its key beside it. This is the discovery surface: nothing in HomerView is hidden
 behind a keystroke you must already know. Arrow to a command and press Enter.
 
+It is the same Alternate Menu as in DbDo, EdSharp and FileDir, and it lists the
+commands that work where you are now. **Control+F** filters the list to the commands
+you type, **Control+J** jumps to the next match and **F3** repeats it. The buttons
+**Menu order**, **Name order** and **Key order** rearrange it, and **Shift+F1** on a
+command tells you more about it.
+
+### Keys shared with the Homer Suite
+
+HomerView uses the same keys as the other Homer Suite apps wherever the browser and
+your screen reader leave them free. Its windows are the browser's tabs:
+
+- **F4**, Current Windows, lists the tabs and moves to the one you choose
+- **Shift+F4**, Say Windows Open, says their names
+- **Control+Shift+F4**, Close All but Current Window, closes the others
+- **Control+F4** closes a tab, and **Control+Tab** moves among them, as the browser does
+
+Help is on the same keys too: **Alt+F1** About, **Alt+Shift+F1** ReadMe,
+**Control+Shift+F1** History of Changes, **Control+F1** Key Describer Toggle, and
+**Alt+F12** Play Tutorials. **Control+F12** copies the log. **Alt+Backslash** opens
+the page's folder in File Explorer, and **Control+Shift+Backslash** opens it in FileDir.
+
 ### The Hotkey Summary
 
 **Hotkey Summary**, on the Alternate Menu, shows every command in a window where each
@@ -365,7 +386,7 @@ in the order it happened.
 - **Control+Shift+F1** — the history of changes, as in every Homer app
 - **Hotkeys** — every command with its keys, from the menu
 - **Alt+F1** — which build is loaded and where everything lives
-- The developer notes and the project announcement are on the Alternate Menu
+- The developer guide and the announcement are on the Alternate Menu
 
 ### What needs HomerView's own browser
 
@@ -391,7 +412,7 @@ one sentence, and names the key. It does not fail quietly.
   Copy Log
 - Choose Browser, Edit Settings
 - Complete Selection, Copy Line, Go to Start of Selection, Start Selection
-- Developer Notes, History of Changes, Project Announcement, ReadMe,
+- Developer Guide, History of Changes, Announcement, ReadMe,
   Session Log, User Guide
 - Forward Find, Search Next, Reverse Find,
   Search Previous
@@ -418,7 +439,7 @@ settled. Each one says which view it used, so you always know.
 - Forward Find at Cursor, Reverse Find at Cursor,
   Forward Find with Regex, Reverse Find with Regex
 - Save Page, Page Folder, Web Download
-- Recent Pages, Tab List, Tab Names
+- Recent Pages, Current Windows, Say Windows Open
 - Elevate Version
 
 ### Hotkeys
@@ -462,10 +483,10 @@ on. Each entry gives the NVDA key and the JAWS key.
     - NVDA: Alt+F1
     - JAWS: Alt+F1
     - Display version and release date, and where HomerView keeps its files.
-- **Developer Notes**
+- **Developer Guide**
     - NVDA: no key
     - JAWS: no key, on the Alternate Menu
-    - Open the notes on how HomerView is built and why.
+    - Open the guide for developers.
 - **History of Changes**
     - NVDA: Control+Shift+F1
     - JAWS: Control+Shift+F1
@@ -475,13 +496,17 @@ on. Each entry gives the NVDA key and the JAWS key.
     - JAWS: no key, on the Alternate Menu
     - Open the shipped list of every command, key and description. Hotkey Summary, on the Alternate Menu, builds the same list from the program itself; this opens the copy that came with it.
 - **Copy Log**
-    - NVDA: Alt+Shift+L
-    - JAWS: Alt+Shift+L
-    - Copy the HomerView log to the clipboard as a file, so Control+V attaches it to an email rather than typing its name into one. L for Log, beside the other Control+Shift keys that put something somewhere.
-- **Project Announcement**
+    - NVDA: Control+F12, or Alt+Shift+L
+    - JAWS: Control+F12
+    - Copy the HomerView log to the clipboard as a file, so Control+V attaches it to an email rather than typing its name into one. Control+F12 is the key every Homer app uses for it; Alt+Shift+L, L for Log, still works.
+- **Play Tutorials**
+    - NVDA: Alt+F12
+    - JAWS: Alt+F12
+    - Play the spoken tutorials in the Homer Player, paused on the first walk, on the key every Homer app uses for them.
+- **Announcement**
     - NVDA: no key
     - JAWS: no key, on the Alternate Menu
-    - Open the short description of HomerView, for passing on to somebody who has not met it.
+    - Open the announcement of this version.
 - **ReadMe**
     - NVDA: Alt+Shift+F1
     - JAWS: Alt+Shift+F1
@@ -771,12 +796,13 @@ on. Each entry gives the NVDA key and the JAWS key.
     - JAWS: Control+O
     - Opens a Word file, spreadsheet, slide deck, PDF or ebook, converting it to a page so every command here works on it. Control+O opens in every program; this one opens more.
 - **Page Folder**
-    - NVDA: Alt+Shift+F
+    - NVDA: Alt+Shift+F, or Alt+Backslash
     - JAWS: Alt+Shift+F
     - Opens the folder where HomerView keeps what you saved from this page, so
       you can look through it in File Explorer. It creates nothing: if you have
       not saved anything from this page yet, it says so. F for Folder, beside
-      Alt+Shift+W, which fills the folder.
+      Alt+Shift+W, which fills the folder. Alt+Backslash opens a folder in
+      File Explorer in every Homer app.
 - **Open Saved Page in EdSharp**
     - NVDA: no key
     - JAWS: no key, on the menu
@@ -787,8 +813,8 @@ on. Each entry gives the NVDA key and the JAWS key.
       Page or Extract Main Content first. It never converts or overwrites
       anything.
 - **Page Folder in FileDir**
-    - NVDA: no key
-    - JAWS: no key, on the menu
+    - NVDA: Control+Shift+Backslash
+    - JAWS: Control+Shift+Backslash
     - Opens this page's folder in FileDir, to work with what you saved from it,
       as Page Folder opens it in File Explorer. It creates nothing.
 - **Query Web**
@@ -814,15 +840,15 @@ on. Each entry gives the NVDA key and the JAWS key.
 
 #### The window and its tabs
 
-- **Tab Close Others**
+- **Close All but Current Window**
     - NVDA: Control+Shift+F4
     - JAWS: no key, on the menu
     - Closes every tab but the one you are reading. Control+F4 closes one tab, so Control+Shift+F4 closes the rest.
-- **Tab List**
+- **Current Windows**
     - NVDA: F4
     - JAWS: no key, on the Alternate Menu
     - Lists the HomerView tabs and switches to the one you choose. F4 is the Homer window list, and Edge has two other keys for what F4 does there.
-- **Tab Names**
+- **Say Windows Open**
     - NVDA: Shift+F4
     - JAWS: Shift+F4
     - Says the names of the open tabs without moving the keyboard anywhere.

@@ -1352,7 +1352,7 @@ Screen reader:
 
 Alt plus T goes to Types to download. I type star report star dot p d f: only the PDFs whose names say report.
 
-Confirm the wording with a live run: buildTutorials -live.
+Nothing is listened for here: focus moves to the Types box and the typing follows at once. Confirm the wording with a live run: buildTutorials -live.
 
 ### Step 18: Alt+L
 
@@ -1376,6 +1376,8 @@ The count depends on the page. Confirm with a live run: buildTutorials -live.
 ### Step 20: Escape
 
 Escape closes it. Run again without the check, and Enter fetches just those three.
+
+Nothing is listened for here: the dialog closes back to the page, and the next step goes on from there.
 
 ### Step 21: Shift+F4
 

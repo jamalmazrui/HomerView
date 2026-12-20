@@ -114,7 +114,7 @@ Hear=pdf: PDF document, 11. docx: Word document, 6. html: Web page, 1.
 Say=Alt plus T goes to Types to download. I type star report star dot p d f: only the PDFs whose names say report.
 Key=Alt+T
 Type=*report*.pdf
-Note=Confirm the wording with a live run: buildTutorials -live.
+Note=Nothing is listened for here: focus moves to the Types box and the typing follows at once. Confirm the wording with a live run: buildTutorials -live.
 
 [step]
 
@@ -134,6 +134,7 @@ Note=The count depends on the page. Confirm with a live run: buildTutorials -liv
 
 Say=Escape closes it. Run again without the check, and Enter fetches just those three.
 Key=Escape
+Note=Nothing is listened for here: the dialog closes back to the page, and the next step goes on from there.
 
 [step]
 

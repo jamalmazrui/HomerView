@@ -1018,46 +1018,6 @@ EndFunction
 ; The same attribute trick Jump to Probable Main uses, for the same reason --
 ; an attribute is the one thing the browser and the virtual cursor can both
 ; see.
-; Whether a search that runs off the end should start again at the other end.
-;
-; FREEDOM SCIENTIFIC'S OWN SETTINGS DOCUMENTATION describes the option: "When
-; this checkbox is checked, pressing navigation quick keys will wrap when the
-; top or bottom of a page is reached. JAWS announces this when it happens." It
-; lives with the virtual cursor settings, and a HomerView search that ignored
-; it would behave differently from every other kind of movement on the page.
-;
-; I COULD NOT CONFIRM THE KEY'S NAME FROM THE DOCUMENTATION, so this tries the
-; likely ones rather than asserting one. IniReadInteger is safe for that:
-; FSDN says it returns "the default value if the key does not exist", so a
-; wrong guess costs nothing and simply falls through to the next.
-;
-; WHICHEVER ANSWERS IS LOGGED, so one run on a real machine names the setting
-; for good and this can be reduced to a single lookup.
-;
-; The fallback is to WRAP, because that is what JAWS does out of the box and
-; what a reader who has not changed anything will expect.
-int Function hVWrapAllowed ()
-Var
-    int iValue,
-    string sFile
-Let sFile = "default.jcf"
-Let iValue = Builtin::IniReadInteger ("Options", "NavigationWrap", -1, sFile)
-If iValue == -1 Then
-    Let iValue = Builtin::IniReadInteger ("Options", "WrapAtBottom", -1, sFile)
-EndIf
-If iValue == -1 Then
-    Let iValue = Builtin::IniReadInteger ("HTML", "NavigationWrap", -1, sFile)
-EndIf
-If iValue == -1 Then
-    Let iValue = Builtin::IniReadInteger ("HTML", "WrapAtBottom", -1, sFile)
-EndIf
-If iValue == -1 Then
-    hVLogLine ("wrapAllowed: no wrap setting found, so wrapping as JAWS does by default")
-    Return True
-EndIf
-hVLogLine ("wrapAllowed: the setting says " + Builtin::IntToString (iValue))
-Return iValue
-EndFunction
 
 
 Void Function hVFindAndMark (string sMode, string sNeedle, int bBackwards)
@@ -1071,12 +1031,12 @@ If hVXmlValue (sAnswer, "/root/error") != "" Then
 EndIf
 Let sCount = hVXmlValue (sAnswer, "/root/value")
 If sCount == "0" Then
-    SayMessage (OT_ERROR, "Not found")
+    SayMessage (OT_ERROR, "No match")
     Return
 EndIf
 Let gsLastFind = sNeedle
 Let gsLastFindKind = sMode
-; FROM THE CURSOR, THEN WRAPPING, AS A FIND IS EXPECTED TO BEHAVE.
+; FROM THE CURSOR, AND NEVER WRAPPING.
 ;
 ; This began at S_TOP going forward and S_BOTTOM going back, and FSDN is plain
 ; that those mean "the starting point for the search" -- the top or the bottom
@@ -1088,31 +1048,15 @@ Let gsLastFindKind = sMode
 ; that behaves differently is exactly the confusion he asked to avoid, so this
 ; goes S_NEXT or S_PRIOR first.
 ;
-; AND THEN WRAPS, because the screen readers do: if nothing lies ahead, the
-; search starts again from the far end rather than reporting a failure the
-; reader can see is wrong -- they know the word is on the page, it is simply
-; behind them.
+; NO WRAPPING (20 December 2026, kit 1.470.0, Jamal: forward and backward
+; searches are separate so each means something; if nothing lies ahead, the
+; reader hears "No match", the same two words as every Homer program, and the
+; cursor stays put). This used to start again from the far end, as JAWS's
+; quick keys may; Shift+F3 is now how to look behind.
 If bBackwards Then
     Let iMoved = Builtin::MoveToTagWithAttribute (S_PRIOR, "", "data-homerviewfind", True)
 Else
     Let iMoved = Builtin::MoveToTagWithAttribute (S_NEXT, "", "data-homerviewfind", True)
-EndIf
-If iMoved == 0 && hVWrapAllowed () Then
-    hVLogLine ("findAndMark: nothing ahead, so wrapping to the far end")
-    ; ANNOUNCED, because Freedom Scientific say JAWS announces a wrap when it
-    ; happens. A cursor that leaps from one end of a page to the other without
-    ; a word is disorienting. AND IT NAMES THE END IT WENT TO -- a backwards
-    ; search wraps to the BOTTOM, and saying "top" there would be wrong.
-    If bBackwards Then
-        SayMessage (OT_MESSAGE, "Wrapped to the bottom")
-    Else
-        SayMessage (OT_MESSAGE, "Wrapped to the top")
-    EndIf
-    If bBackwards Then
-        Let iMoved = Builtin::MoveToTagWithAttribute (S_BOTTOM, "", "data-homerviewfind", True)
-    Else
-        Let iMoved = Builtin::MoveToTagWithAttribute (S_TOP, "", "data-homerviewfind", True)
-    EndIf
 EndIf
 hVLogLine ("findAndMark: " + sCount + " matches, moved " + Builtin::IntToString (iMoved))
 ; NO COUNT. A FIND SAYS THE LINE IT LANDED ON, AS BOTH SCREEN READERS DO.
@@ -1124,7 +1068,8 @@ hVLogLine ("findAndMark: " + sCount + " matches, moved " + Builtin::IntToString 
 If iMoved Then
     SayLine ()
 Else
-    SayMessage (OT_ERROR, "Not found")
+    hVLogLine ("findAndMark: no match " + Builtin::IntToString (bBackwards) + " (1 is backwards) of the cursor")
+    SayMessage (OT_ERROR, "No match")
 EndIf
 EndFunction
 
@@ -1210,26 +1155,12 @@ If bBackwards Then
 Else
     Let iMoved = Builtin::MoveToTagWithAttribute (S_NEXT, "", "data-homerviewfind", True)
 EndIf
-; WRAPS TOO, for the same reason the first search does. Without this, F3 walks
-; to the last match and then reports "Not found" while the reader is looking at
-; a page full of them.
-If iMoved == 0 && hVWrapAllowed () Then
-    hVLogLine ("findAgain: nothing ahead, so wrapping to the far end")
-    If bBackwards Then
-        SayMessage (OT_MESSAGE, "Wrapped to the bottom")
-    Else
-        SayMessage (OT_MESSAGE, "Wrapped to the top")
-    EndIf
-    If bBackwards Then
-        Let iMoved = Builtin::MoveToTagWithAttribute (S_BOTTOM, "", "data-homerviewfind", True)
-    Else
-        Let iMoved = Builtin::MoveToTagWithAttribute (S_TOP, "", "data-homerviewfind", True)
-    EndIf
-EndIf
+; NO WRAPPING, as the first search (kit 1.470.0): past the last match is "No match".
 If iMoved Then
     SayLine ()
 Else
-    SayMessage (OT_ERROR, "Not found")
+    hVLogLine ("findAgain: no match " + Builtin::IntToString (bBackwards) + " (1 is backwards) of the cursor")
+    SayMessage (OT_ERROR, "No match")
 EndIf
 EndFunction
 
@@ -2776,7 +2707,7 @@ EndScript
 
 ; The notes for anyone working on HomerView itself. No key since 22 October 2026; on the menu.
 Script hVOpenDeveloperNotes ()
-hVOpenOwnDocument ("Developer.htm", "the developer notes")
+hVOpenOwnDocument ("Developer.htm", "the developer guide")
 EndScript
 
 
@@ -2786,9 +2717,25 @@ hVOpenOwnDocument ("Hotkeys.htm", "the hotkeys")
 EndScript
 
 
+; PLAY TUTORIALS, ALT+F12, AS IN EVERY HOMER APP (19 December 2026). The helper opens the shipped walks in the kit's
+; Homer Player, paused on the first walk, through the same kit method DbDo, EdSharp and FileDir call.
+Script hVPlayTutorials ()
+Var
+    string sAnswer
+hVLogLine ("hVPlayTutorials started")
+Let sAnswer = hVCallBridge ("playTutorials", "")
+If sAnswer == "" Then
+    Return
+EndIf
+If hVXmlValue (sAnswer, "/root/error") != "" Then
+    SayMessage (OT_ERROR, hVXmlValue (sAnswer, "/root/error"))
+EndIf
+EndScript
+
+
 ; What HomerView is for, in its own words. No key; on the menu.
 Script hVOpenAnnouncement ()
-hVOpenOwnDocument ("Announce.htm", "the project announcement")
+hVOpenOwnDocument ("Announce.htm", "the announcement")
 EndScript
 
 
@@ -2895,7 +2842,7 @@ EndScript
 
 ; Says the names of the open tabs, and moves nothing. Shift+F4.
 ;
-; Tab List shows a buffer of links and takes focus, which is right when the
+; Current Windows shows a buffer of links and takes focus, which is right when the
 ; point is to GO somewhere. This is the other question -- what is open -- and
 ; answering it should cost nothing. F4 itself belongs to Edge's address bar, so
 ; the shifted key takes the idea without taking the browser's key.
@@ -3096,7 +3043,7 @@ SayMessage (OT_MESSAGE, "Copilot opened. " + hVXmlValue (sAnswer, "/root/charact
 EndScript
 
 
-; Closes every tab but the one you are on, as NVDA's Tab Close Others does
+; Closes every tab but the one you are on, as NVDA's Close All but Current Window does
 ; (14 October 2026). The helper closes them only when exactly one tab says it
 ; has focus; otherwise nothing is closed, and the answer says why, rather than
 ; guess which tab is yours and close it.
@@ -3288,8 +3235,10 @@ Let iAdded = UserBufferAddLink ("  Alt+Shift+A         Check the page with axe a
 Let iAdded = UserBufferAddLink ("  Alt+Shift+D         Close a cookie banner or consent wall", "hVHomerViewLink (\"hVDismissDialog\")", "Dismiss Dialog")
 Let iAdded = UserBufferAddLink ("  Alt+Shift+B     Choose which browser HomerView drives", "hVHomerViewLink (\"hVChooseBrowser\")", "Choose Browser")
 Let iAdded = UserBufferAddLink ("  Alt+Shift+E     Open the settings file", "hVHomerViewLink (\"hVOpenSettings\")", "Edit Settings")
-Let iAdded = UserBufferAddLink ("  Shift+F4        Say the names of the open tabs", "hVHomerViewLink (\"hVSayTabNames\")", "Tab Names")
-Let iAdded = UserBufferAddLink ("  Alt+Shift+L         Copy the log file to the clipboard", "hVHomerViewLink (\"hVCopyLogToClipboard\")", "Copy Log")
+Let iAdded = UserBufferAddLink ("  F4              List the open tabs and move to one", "hVHomerViewLink (\"hVListTabs\")", "Current Windows")
+Let iAdded = UserBufferAddLink ("  Shift+F4        Say the names of the open tabs", "hVHomerViewLink (\"hVSayTabNames\")", "Say Windows Open")
+Let iAdded = UserBufferAddLink ("  Control+Shift+F4  Close every tab but this one", "hVHomerViewLink (\"hVTabCloseOthers\")", "Close All but Current Window")
+Let iAdded = UserBufferAddLink ("  Control+F12         Copy the log file to the clipboard", "hVHomerViewLink (\"hVCopyLogToClipboard\")", "Copy Log")
 Let iAdded = UserBufferAddLink ("  Alt+Shift+R         Say what HomerView knows about itself", "hVHomerViewLink (\"hVSayDiagnostics\")", "Diagnostics")
 Let iAdded = Builtin::UserBufferAddText ("")
 Let iAdded = Builtin::UserBufferAddText ("On a web page:")
@@ -3305,6 +3254,8 @@ Let iAdded = Builtin::UserBufferAddLink ("  Alt+Shift+F8    Go to Start of Selec
 Let iAdded = Builtin::UserBufferAddLink ("  Alt+F3          Forward Find at Cursor", "hVHomerViewLink (\"hVFindWordAtCursor\")", "Forward Find at Cursor")
 Let iAdded = Builtin::UserBufferAddLink ("  Alt+Shift+F3    Reverse Find at Cursor", "hVHomerViewLink (\"hVFindWordAtCursorBackwards\")", "Reverse Find at Cursor")
 Let iAdded = UserBufferAddLink ("  Alt+Shift+F     Open this page's folder", "hVHomerViewLink (\"hVOpenPageFolder\")", "Page Folder")
+Let iAdded = UserBufferAddLink ("  Control+Shift+Backslash  Open this page's folder in FileDir", "hVHomerViewLink (\"hVShowPageFolderInFileDir\")", "Page Folder in FileDir")
+Let iAdded = UserBufferAddLink ("  Alt+F12         Play the spoken tutorials", "hVHomerViewLink (\"hVPlayTutorials\")", "Play Tutorials")
 Let iAdded = UserBufferAddLink ("  Control+O       Open a document as a page", "hVHomerViewLink (\"hVOpenDocument\")", "Open Document")
 Let iAdded = UserBufferAddLink ("  Control+S       Save this page in any format", "hVHomerViewLink (\"hVSavePage\")", "Save Page")
 Let iAdded = UserBufferAddLink ("  Control+F1      Key describing on or off", "hVHomerViewLink (\"hVKeyDescriber\")", "User Guide")
@@ -3336,9 +3287,6 @@ Let iAdded = UserBufferAddLink ("  Alt+N           List the names, places and da
 Let iAdded = UserBufferAddLink ("  Alt+Shift+C         Find who to tell about this site", "hVHomerViewLink (\"hVFindContacts\")", "Find Contacts")
 Let iAdded = UserBufferAddLink ("  (no key)            Check the page with IBM Equal Access", "hVHomerViewLink (\"hVCheckAccessibilityIbm\")", "Check Accessibility with IBM")
 Let iAdded = Builtin::UserBufferAddText ("")
-Let iAdded = Builtin::UserBufferAddText ("On the Alternate Menu only:")
-Let iAdded = UserBufferAddLink ("  The open tabs, by name and address", "hVHomerViewLink (\"hVListTabs\")", "Tab List")
-Let iAdded = Builtin::UserBufferAddText ("")
 Let iAdded = Builtin::UserBufferAddText ("JAWS already does these, so HomerView does not: the element lists on")
 Let iAdded = Builtin::UserBufferAddText ("JAWSKey+F5, F6 and F7, the main region on Q, the address on JAWS+A,")
 Let iAdded = Builtin::UserBufferAddText ("find on Control+F, and the page summary on JAWSKey+F3.")
@@ -3369,7 +3317,7 @@ EndScript
 Script hVShowHomerViewMenu ()
 Var
     int bOnPage, int iChoice, int iKept, int iRecord,
-    string sApp, string sItems, string sKept, string sRecord, string sTable
+    string sAnswer, string sApp, string sItems, string sKept, string sRecord, string sScript, string sTable
 ; ONE TABLE, AND THE INDEX PICKS FROM IT.
 ;
 ; This used to build the list in one place and then decide what to run by
@@ -3386,27 +3334,30 @@ Var
 ; PerformScriptByName takes the name as a string, so no chain of branches is
 ; needed at all. FSDN documents it with a worked example.
 Let sTable = "About HomerView, Shows which build is loaded and where everything lives. (Alt+F1)\thVShowAbout\tA"
+    + "\7" + "Announcement, Opens what HomerView is for, in its own words.\thVOpenAnnouncement\tA"
     + "\7" + "Append Clipboard, Adds the clipboard to the end of a text file. (Control+Shift+Apostrophe)\thVAppendClipboard\tA"
     + "\7" + "Check Accessibility with axe, Tests the page with Deque axe-core and saves a report. (Alt+Shift+A)\thVCheckAccessibility\tP"
     + "\7" + "Check with Equal Access, Runs IBM Equal Access and saves every format to Downloads. Offered by Check Accessibility.\thVCheckAccessibilityIbm\tP"
     + "\7" + "Choose Browser, Chooses which Chromium browser HomerView drives. (Alt+Shift+B)\thVChooseBrowser\tA"
     + "\7" + "Clear Clipboard, Empties the clipboard so an append starts afresh. (Alt+Shift+Apostrophe)\thVClearClipboard\tA"
+    + "\7" + "Close All but Current Window, Closes every tab but the one you are on. (Control+Shift+F4)\thVTabCloseOthers\tA"
     + "\7" + "Complete Selection, Selects from where F8 was pressed to here. (Shift+F8)\thVCompleteSelection\tP"
     + "\7" + "Consult Copilot, Opens Copilot in the browser, with the page's text on the clipboard to paste.\thVConsultCopilot\tP"
     + "\7" + "Copy All, Puts the whole page on the clipboard. (Control+F8)\thVCopyAll\tP"
     + "\7" + "Copy Append, Adds the selection or the line to what is on the clipboard. (Alt+C)\thVCopyAppend\tA"
     + "\7" + "Copy Line, Copies the selection, or the line under the cursor. (Control+C)\thVCopySelection\tP"
-    + "\7" + "Copy Log, Puts the HomerView log on the clipboard, ready to attach to a message. (Alt+Shift+L)\thVCopyLogToClipboard\tA"
-    + "\7" + "Developer Notes, Opens the notes for anyone working on HomerView itself.\thVOpenDeveloperNotes\tA"
+    + "\7" + "Copy Log, Puts the HomerView log on the clipboard, ready to attach to a message. (Control+F12)\thVCopyLogToClipboard\tA"
+    + "\7" + "Current Windows, Lists the open tabs by name and address. (F4)\thVListTabs\tA"
+    + "\7" + "Developer Guide, Opens the notes for anyone working on HomerView itself.\thVOpenDeveloperNotes\tA"
     + "\7" + "Dismiss Dialog, Closes a cookie banner, newsletter offer or consent wall that Escape will not. (Alt+Shift+D)\thVDismissDialog\tA"
     + "\7" + "Edit Settings, Opens the settings file, where every preference lives. (Alt+Shift+E)\thVOpenSettings\tA"
     + "\7" + "Elevate Version, Checks for a newer HomerView and installs it. (Control+F11)\thVElevateVersion\tA"
     + "\7" + "Extract Main Content, Extracts the readable part of the page into a tab of its own. (Shift+F9)\thVExtractMainContent\tP"
     + "\7" + "Extract with Regex, Gathers every match for reading. (Control+Shift+E)\thVExtractByPattern\tP"
     + "\7" + "Find Contacts, Finds who to tell about this site: email, accessibility statement, contact pages. (Alt+Shift+C)\thVFindContacts\tP"
-    + "\7" + "Forward Find, Searches forward for text, using the JAWS find dialog. (Control+F)\thVFindForwards\tP"
     + "\7" + "Forward Find at Cursor, Searches forward for the word under the cursor, or the selected text, without asking you to type it. (Alt+F3)\thVFindWordAtCursor\tP"
     + "\7" + "Forward Find with Regex, Searches forward for a pattern. (Control+F3)\thVFindByPattern\tP"
+    + "\7" + "Forward Find, Searches forward for text, using the JAWS find dialog. (Control+F)\thVFindForwards\tP"
     + "\7" + "Go to Start of Selection, Moves back to where you began a selection, so you can hear the start again before completing it with Shift+F8. (Alt+Shift+F8)\thVGoToSelectionStart\tP"
     + "\7" + "History of Changes, Opens what changed in each release. (Control+Shift+F1)\thVShowHistory\tA"
     + "\7" + "Hotkey Summary, Lists every HomerView command and its key.\thVHotKeyHelp\tA"
@@ -3418,32 +3369,30 @@ Let sTable = "About HomerView, Shows which build is loaded and where everything 
     + "\7" + "List Names, Lists the people, places, organizations and dates a page mentions. (Alt+N)\thVListNames\tP"
     + "\7" + "Open Document, Opens a Word file, PDF, ebook or spreadsheet as a page. (Control+O)\thVOpenDocument\tA"
     + "\7" + "Open Saved Page in EdSharp, Opens a saved or extracted copy of this page in EdSharp.\thVOpenSavedPageInEdSharp\tP"
+    + "\7" + "Page Folder in FileDir, Opens this page's folder in FileDir, to work with what was saved from it. (Control+Shift+Backslash)\thVShowPageFolderInFileDir\tP"
     + "\7" + "Page Folder, Opens this page's folder in File Explorer, to browse what was saved from it. (Alt+Shift+F)\thVOpenPageFolder\tP"
-    + "\7" + "Page Folder in FileDir, Opens this page's folder in FileDir, to work with what was saved from it.\thVShowPageFolderInFileDir\tP"
     + "\7" + "Page Links to Clipboard, Copies the text and address of every link on the page. (Alt+Shift+P)\thVCopyPageLinks\tP"
-    + "\7" + "Project Announcement, Opens what HomerView is for, in its own words.\thVOpenAnnouncement\tA"
+    + "\7" + "Play Tutorials, Plays the spoken tutorials in the Homer Player. (Alt+F12)\thVPlayTutorials\tA"
     + "\7" + "Read All, Speaks the whole page from the top without moving the cursor. (Alt+F8)\thVReadAll\tP"
     + "\7" + "ReadMe, Opens the short introduction to HomerView. (Alt+Shift+F1)\thVOpenQuickStart\tA"
     + "\7" + "Recent Pages, Opens a page you had open recently. (Alt+R)\thVRecentPages\tA"
     + "\7" + "Report Connection, Says whether HomerView's browser is there to talk to.\thVReportConnection\tA"
     + "\7" + "Report Diagnostics, Says whether the helper, the log folder and the start page are where they should be. (Alt+Shift+R)\thVSayDiagnostics\tA"
-    + "\7" + "Reverse Find, Searches backward for text, using the JAWS find dialog. (Control+Shift+F)\thVFindBackwards\tP"
     + "\7" + "Reverse Find at Cursor, Searches backward for the word under the cursor, or the selected text, without asking you to type it. (Alt+Shift+F3)\thVFindWordAtCursorBackwards\tP"
     + "\7" + "Reverse Find with Regex, Searches backwards for a pattern. (Control+Shift+F3)\thVFindByPatternBackwards\tP"
+    + "\7" + "Reverse Find, Searches backward for text, using the JAWS find dialog. (Control+Shift+F)\thVFindBackwards\tP"
     + "\7" + "Save Clipboard, Saves the clipboard to a text file. (Control+Apostrophe)\thVSaveClipboard\tA"
     + "\7" + "Save Page, Saves this page as html, Word, Markdown or an ebook. (Control+S)\thVSavePage\tP"
     + "\7" + "Say Address, Says the page's web address; press again to show it.\thVSayAddress\tA"
     + "\7" + "Say Clipboard, Says what is on the clipboard, paths or text. (Alt+Apostrophe)\thVSayClipboard\tA"
     + "\7" + "Say Metadata, Shows what the page says about itself. (Alt+M)\thVSayMetadata\tP"
+    + "\7" + "Say Windows Open, Says the names of the open tabs without moving anywhere. (Shift+F4)\thVSayTabNames\tA"
     + "\7" + "Say Yield, Says how many characters, words and lines the selection or the page holds. (Alt+Y)\thVSayYield\tP"
     + "\7" + "Search Next, Moves to the next match of whichever find was done last. (F3)\thVFindNext\tP"
     + "\7" + "Search Previous, Moves to the previous match of whichever find was done last. (Shift+F3)\thVFindPrevious\tP"
     + "\7" + "Session Log, Opens this session's log to read. (Control+Shift+L)\thVOpenSessionLog\tA"
     + "\7" + "Start Selection, Marks where a selection begins, to be finished with Shift+F8; pressed twice, JAWS's own Select HTML Element. (F8)\thVStartSelection\tP"
     + "\7" + "Submit Form, Submits the form holding the focused field, from any field.\thVSubmitForm\tP"
-    + "\7" + "Tab Close Others, Closes every tab but the one you are on.\thVTabCloseOthers\tA"
-    + "\7" + "Tab List, Lists the open tabs by name and address.\thVListTabs\tA"
-    + "\7" + "Tab Names, Says the names of the open tabs without moving anywhere. (Shift+F4)\thVSayTabNames\tA"
     + "\7" + "User Guide, Opens the HomerView guide.\thVOpenUserGuide\tA"
     + "\7" + "Web Download, Fetches the files this page links to, with the browser's own cookies. (Alt+Shift+W)\thVDownloadFiles\tP"
     + "\7" + "Yield Structure, Says how many links, headings, landmarks, tables, frames and form fields the page holds.\thVSayYieldStructure\tP"
@@ -3508,6 +3457,26 @@ EndWhile
 hVLogLine ("hVShowHomerViewMenu: " + Builtin::IntToString (iKept) + " of "
     + Builtin::IntToString (iRecord - 1) + " commands apply here; on a page = "
     + Builtin::IntToString (bOnPage) + ", application " + sApp)
+; THE SUITE'S OWN ALTERNATE MENU (19 December 2026). The rows that apply now go to HomerView.exe, which shows the
+; kit's Alternate Menu, the dialog DbDo, EdSharp and FileDir show on Alt+F10: Control+F filters, Control+J jumps, F3
+; repeats, and Menu order, Name order and Key order rearrange it. It answers the script to run, or nothing when the
+; dialog was cancelled. When it cannot answer at all -- not installed, or an error -- the JAWS list below is offered
+; instead, so Alt+F10 is never silent.
+hVLogLine ("hVShowHomerViewMenu: offering the suite menu through the helper")
+Let sAnswer = hVCallBridge ("alternatemenu", sKept)
+If sAnswer != "" Then
+    If hVXmlValue (sAnswer, "/root/error") == "" Then
+        Let sScript = hVXmlValue (sAnswer, "/root/value")
+        If sScript == "" Then
+            hVLogLine ("hVShowHomerViewMenu: the suite menu was cancelled")
+            Return
+        EndIf
+        hVLogLine ("suite menu runs " + sScript)
+        PerformScriptByName (sScript)
+        Return
+    EndIf
+    hVLogLine ("hVShowHomerViewMenu: the helper answered " + hVXmlValue (sAnswer, "/root/error") + ", so the JAWS list is offered")
+EndIf
 hVLogLine ("hVShowHomerViewMenu: offering the menu")
 Let iChoice = hVDialogPick ("HomerView", sItems)
 If iChoice == 0 Then
@@ -3529,7 +3498,7 @@ EndScript
 ;
 ; The buffer is dismissed first. A command that shows its own result would
 ; otherwise write into a viewer that is still trapping keys.
-; What a link in the tab list calls: the tab it names is brought to the front.
+; What a link in Current Windows calls: the tab it names is brought to the front.
 ;
 ; Named by UserBufferAddLink rather than called anywhere, so the compiler
 ; cannot check it -- which is what check 15 is for.

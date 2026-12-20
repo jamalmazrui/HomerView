@@ -1,4 +1,16 @@
-﻿
+﻿## 20 December 2026 -- a search goes one way
+
+- **Find no longer goes round the page.** Searching forward, and F3, look from the cursor to the end of the page; searching backward, and Shift+F3, from the cursor to the top. When nothing matches that way, the cursor stays put and you hear "No match", the same two words as every Homer program, with NVDA and with JAWS. The words you searched for are kept, so Shift+F3 can look for them above.
+- **The Alternate Menu and other HomerView lists** also stop at the end: Control+J and F3 say "No match" rather than going back to the top.
+- **The six commands HomerView shares with the Homer Suite** now have the suite's own descriptions, such as "Switch to a window you pick from the list" for Current Windows.
+
+## 19 December 2026 -- the same keys and menu as the rest of the Homer Suite
+
+- **Alt+F10 is the Homer Suite's Alternate Menu,** the same dialog as in DbDo, EdSharp and FileDir, with JAWS and with NVDA. It lists the commands that work where you are now. Control+F filters it, Control+J jumps and F3 repeats; Menu order, Name order and Key order rearrange it; and Shift+F1 on a command says more about it. If the dialog cannot open, the old list appears instead.
+- **The tab commands have the suite's names and keys.** F4 is Current Windows, Shift+F4 is Say Windows Open, and Control+Shift+F4 is Close All but Current Window. With JAWS, F4 and Control+Shift+F4 now work as they do with NVDA; until now they were on the menu only.
+- **More keys match the other suite apps:** Alt+F12 plays the tutorials in the Homer Player, Control+F12 copies the log (Alt+Shift+L still does), Alt+Backslash opens the page's folder in File Explorer, and Control+Shift+Backslash opens it in FileDir. Project Announcement is now Announcement, and Developer Notes is now Developer Guide, as elsewhere in the suite.
+
+
 
 
 ## 18 December 2026, night -- walk 7 tries a pattern first

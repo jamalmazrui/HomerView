@@ -1,5 +1,5 @@
 ﻿---
-title: "HomerView Developer Notes"
+title: "HomerView Developer Guide"
 ---
 
 How to rebuild HomerView from source, and what the pieces are.

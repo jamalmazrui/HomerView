@@ -268,3 +268,97 @@ def createObject(sProgId):
         return comtypes.client.CreateObject(sProgId)
     except Exception:
         return None
+
+
+# ------- Delimited: the Python twin of Homer.Delimited in Lbc.cs (kit 1.469.53) -------
+#
+# Rows of values as text for the clipboard or a plain text file, and back, exactly as the C# class does, so a Python
+# Homer program (HomerView's add-on, the kit's scripts) writes and reads what DbDo writes and reads. Tab between values
+# and a line break between records by default; when any value holds the field separator or a line break, the whole
+# text uses the unit separator (character 31) between values and a form feed and line break between records -- the
+# section break EdSharp moves by with Control+PageDown -- or the record separator (character 30) when a value itself
+# holds a form feed. Nothing is escaped, nothing trimmed. Never splitlines(), which breaks at form feeds and the
+# separators too, and never strip(), which removes them from a value's ends.
+sUnitSeparator = "\x1f"
+sRecordSeparator = "\x1e"
+sFormFeedRecord = "\f\r\n"
+aDelimitedNames = ("Tab", "Newline", "Blank line", "Form feed", "Unit separator", "Record separator", "Pipe", "Comma", "Semicolon")
+
+
+def delimitedFromName(sName, sDefault):
+    sTrim = (sName or "").strip(" ")
+    if not sTrim: return sDefault
+    dNames = {"tab": "\t", "newline": "\r\n", "linebreak": "\r\n", "crlf": "\r\n", "blankline": "\r\n\r\n",
+              "formfeed": sFormFeedRecord, "ff": sFormFeedRecord, "pagebreak": sFormFeedRecord,
+              "unitseparator": sUnitSeparator, "us": sUnitSeparator, "recordseparator": sRecordSeparator + "\r\n",
+              "rs": sRecordSeparator + "\r\n", "pipe": "|", "comma": ",", "semicolon": ";"}
+    sKey = sTrim.lower().replace(" ", "").replace("-", "")
+    if sKey in dNames: return dNames[sKey]
+    return sTrim.replace("\\t", "\t").replace("\\n", "\r\n")
+
+
+def delimitedNameOf(sSeparator):
+    for sName in aDelimitedNames:
+        if delimitedFromName(sName, None) == sSeparator: return sName
+    return sSeparator or ""
+
+
+def _lf(sText):
+    return (sText or "").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _delimitedCollides(sValue, sField, sRecord):
+    sValueLf, sRecordLf, sFieldLf = _lf(sValue), _lf(sRecord), _lf(sField)
+    if sFieldLf and sFieldLf in sValueLf: return True
+    if sRecordLf == "\n" and "\n" in sValueLf: return True
+    sCore = sRecordLf.strip("\n") or sRecordLf
+    if sRecordLf and sCore in sValueLf: return True
+    if sRecordLf.startswith("\n") and (sValueLf.startswith("\n") or sValueLf.endswith("\n")): return True
+    return False
+
+
+def delimitedJoin(lRows, sField="\t", sRecord="\r\n"):
+    """(text, bFellBack, iChanged), as Homer.Delimited.join."""
+    sField, sRecord = sField or "\t", sRecord or "\r\n"
+    bFellBack = any(sValue is not None and _delimitedCollides(sValue, sField if len(lRow) > 1 else "", sRecord)
+                    for lRow in lRows for sValue in lRow)
+    bValueHasFormFeed = bFellBack and any(sValue and "\f" in sValue for lRow in lRows for sValue in lRow)
+    sUseField = sUnitSeparator if bFellBack else sField
+    sUseRecord = (sRecordSeparator + "\r\n" if bValueHasFormFeed else sFormFeedRecord) if bFellBack else sRecord
+    iChanged = 0
+    lsRecords = []
+    for lRow in lRows:
+        lsValues = []
+        for sValue in lRow:
+            sValue = sValue or ""
+            if sUnitSeparator in sValue or sRecordSeparator in sValue:
+                iChanged += 1
+                sValue = sValue.replace(sUnitSeparator, " ").replace(sRecordSeparator, " ")
+            if bFellBack: sValue = _lf(sValue).replace("\n", "\r\n")
+            lsValues.append(sValue)
+        lsRecords.append(sUseField.join(lsValues))
+    return sUseRecord.join(lsRecords), bFellBack, iChanged
+
+
+def delimitedSplit(sText, sField="\t", sRecord="\r\n"):
+    """Rows of values from text in any of the three forms, as Homer.Delimited.split."""
+    sAll = (sText or "").lstrip("\ufeff")
+    sFieldGiven = _lf(sField or "\t")
+    bAscii = sRecordSeparator in sAll or sUnitSeparator in sAll or ("\f" in sAll and sFieldGiven not in _lf(sAll))
+    if bAscii:
+        lsRecords = sAll.split(sRecordSeparator) if sRecordSeparator in sAll else sAll.split("\f")
+        for i in range(1, len(lsRecords)):
+            if lsRecords[i].startswith("\r\n"): lsRecords[i] = lsRecords[i][2:]
+            elif lsRecords[i].startswith("\n"): lsRecords[i] = lsRecords[i][1:]
+        sSplitField = sUnitSeparator
+    else:
+        lsRecords = _lf(sAll).split(_lf(sRecord or "\r\n"))
+        sSplitField = sFieldGiven
+    lRows = [sRecordText.split(sSplitField) for sRecordText in lsRecords]
+    while lRows and len(lRows[-1]) == 1 and not lRows[-1][0].strip(" \t\r\n"):
+        lRows.pop()
+    return lRows
+
+
+def delimitedFellBackWords():
+    return "Some values hold tabs or line breaks, so they are kept whole, with the unit separator between values and a form feed between records."

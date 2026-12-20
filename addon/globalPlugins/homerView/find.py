@@ -80,29 +80,24 @@ def findInBuffer(treeInterceptor, sPattern, bRegex, bBackwards, bCaseSensitive=F
             if candidate.start() >= iCaret:
                 break
             match = candidate
-        if not match:
-            # Wrap to the end, which is what every editor does.
-            lAll = list(pattern.finditer(sAll))
-            match = lAll[-1] if lAll else None
-            if match:
-                homerLog.info("Search wrapped to the end of the page")
     else:
         match = pattern.search(sAll, iCaret + 1)
-        if not match:
-            match = pattern.search(sAll)
-            if match:
-                homerLog.info("Search wrapped to the start of the page")
+    # NO WRAPPING (20 December 2026, kit 1.470.0, Jamal: forward and backward searches are separate so that each
+    # means something; finding nothing is "No match", as in every Homer program). A search forward stops at the end of
+    # the page and one backward at the start, and the cursor stays put.
 
-    if not match:
-        homerLog.info(f"No match for {abbreviate(sPattern, 120)}")
-        # Translators: Reported when a search finds nothing.
-        ui.message(_("Not found"))
-        return False
-
+    # The pattern is kept even when nothing is found in this direction, so Shift+F3 (or F3) looks for it the other way.
     dLastFind.update(
         {"pattern": sPattern, "regex": bRegex, "caseSensitive": bCaseSensitive}
     )
     rememberPattern()
+
+    if not match:
+        homerLog.info(f"No match for {abbreviate(sPattern, 120)} {'above' if bBackwards else 'below'} the cursor")
+        # Translators: Reported when a search finds nothing between the cursor and the end of the page (or the start,
+        # searching backward). The same two words as every Homer program.
+        ui.message(_("No match"))
+        return False
     try:
         info = treeInterceptor.makeTextInfo(textInfos.POSITION_FIRST)
         info.move(textInfos.UNIT_CHARACTER, match.start())

@@ -220,7 +220,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
             (_("Hotkeys"), "",
              _("Open every HomerView command with its keys, in the HomerView window"), "openHotkeys"),
             (_("Developer notes"), "",
-             _("Open the HomerView developer notes in the HomerView window"), "openDeveloperNotes"),
+             _("Open the HomerView developer guide in the HomerView window"), "openDeveloperNotes"),
             (_("Elevate version"), "Control+F11, or Alt+NVDA+F11",
              _("Check for a newer HomerView and install it"), "elevateVersion"),
             (_("Look something up"), "Alt+Q, or Alt+NVDA+Q",
@@ -951,10 +951,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         description=_(
             "Open this page's folder in File Explorer, to browse what was saved from "
             "it. Nothing is created: if nothing has been saved from this page, it says "
-            "so. Alt+Shift+F, beside Alt+Shift+W which fills the folder."
+            "so. Alt+Shift+F, beside Alt+Shift+W which fills the folder; Alt+Backslash, as Open in Explorer "
+            "in every Homer app."
         ),
         category="HomerView",
-        gesture="kb:alt+shift+f",
+        gestures=["kb:alt+shift+f", "kb:alt+\\"],
     )
     def script_openPageFolder(self, gesture):
         homerLog.info("Command: open the page folder")
@@ -965,8 +966,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
     @script(
         # Translators: Input help mode message for Page Folder in FileDir.
-        description=_("Open this page's folder in FileDir, to work with what was saved from it."),
+        description=_("Open this page's folder in FileDir, to work with what was saved from it. "
+                      "Control+Shift+Backslash, as Show in FileDir in DbDo and EdSharp."),
         category="HomerView",
+        gesture="kb:control+shift+\\",
     )
     def script_showPageFolderInFileDir(self, gesture):
         homerLog.info("Command: show the page folder in FileDir")
@@ -1333,8 +1336,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         documents.openDocument("hotkeys")
 
     @script(
-        # Translators: Input help mode message for Developer Notes.
-        description=_("Open the notes on how HomerView is built and why."),
+        # Translators: Input help mode message for Developer Guide.
+        description=_("Open the guide for developers."),
         category="HomerView",
     )
     def script_openDeveloperNotes(self, gesture):
@@ -1404,8 +1407,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         documents.openDocument("hotkeys")
 
     @script(
-        # Translators: Input help mode message for Project Announcement.
-        description=_("Open the short description of HomerView, for passing on to somebody who has not met it."),
+        # Translators: Input help mode message for Announcement.
+        description=_("Open the announcement of this version."),
         category="HomerView",
     )
     def script_openAnnouncement(self, gesture):
@@ -1415,9 +1418,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
         # Translators: Input help mode message for Log to Clipboard.
         description=_("Copy the HomerView log to the clipboard as a file, so Control+V "
                       "attaches it to an email rather than typing its name into one. "
-                      "L for Log."),
+                      "L for Log. Control+F12 is the key every Homer app uses for it."),
         category="HomerView",
-        gesture="kb:alt+shift+l",
+        gestures=["kb:control+f12", "kb:alt+shift+l"],
     )
     def script_logToClipboard(self, gesture):
         """Put the log on the clipboard as a file rather than as its name."""

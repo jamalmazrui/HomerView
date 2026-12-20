@@ -115,6 +115,8 @@ def _showAlternateMenu(lEntries):
     # exists, and someone who has just found the menu should be able to start
     # HomerView from it rather than being told to press another key first.
     lEntries = [e for e in lEntries if "alternate menu" not in e.sName.lower()]
+    if _showSuiteAlternateMenu(lEntries):
+        return
     lSorted = sorted(lEntries, key=lambda entry: entry.sName.lower())
     homerLog.info(f"Alternate menu: {len(lSorted)} commands")
     gui.mainFrame.prePopup()
@@ -141,6 +143,114 @@ def _showAlternateMenu(lEntries):
 
 
 settleMilliseconds = 350
+
+
+# THE SUITE'S OWN ALTERNATE MENU (19 December 2026, Jamal: "I wonder if the alternate-menu should be replaced by an
+# Lbc-based dialog from HomerView.exe, generated dynamically, so that it has all the current context, but also adds the
+# capabilities of the alternate-menu in the other suite apps, such as filtering and ordering").
+#
+# HomerView.exe shows the kit's SuiteCommands.showAlternateMenu, the dialog DbDo, EdSharp and FileDir show on Alt+F10:
+# Control+F filters, Control+J jumps, F3 repeats, Menu order, Name order and Key order rearrange it, and Shift+F1 on a
+# command says its passage from the guide. NVDA still decides what applies now -- the page's commands only when a
+# HomerView page has focus -- and hands exactly those over, so the dialog is built afresh each time from the context.
+# The answer is the row's number in what was handed over; the command runs here, once focus has settled on the page.
+#
+# THE OLD DIALOG STAYS AS THE FALLBACK. When HomerView.exe is not found, cannot start, or answers with an error, the
+# wx dialog above is shown instead, so Alt+F10 never goes silent; the log says which one was used and why.
+def _showSuiteAlternateMenu(lEntries):
+    import os, subprocess, tempfile, threading
+    try:
+        from .homer.conversion import homerProgram
+        sExe = homerProgram("HomerView")
+    except Exception:
+        homerLog.exception("Alternate menu: looking for HomerView.exe raised")
+        sExe = ""
+    if not sExe or not os.path.isfile(sExe):
+        homerLog.info("Alternate menu: HomerView.exe was not found, so the add-on's own list is shown")
+        return False
+    from . import commands
+    dGroup = {}
+    for iGroup, (sGroup, lInGroup) in enumerate(commands.grouped()):
+        for _sScript, dCommand in lInGroup:
+            dGroup[dCommand["name"].lower()] = (iGroup, sGroup)
+    lOrdered = sorted(lEntries, key=lambda e: (dGroup.get(e.sName.lower(), (999, ""))[0], e.sName.lower()))
+    def clean(sValue):
+        return str(sValue or "").replace("\t", " ").replace("\r", " ").replace("\n", " ").strip()
+    lsLines = []
+    for iIndex, entry in enumerate(lOrdered):
+        sGroup = dGroup.get(entry.sName.lower(), (999, "Everything else"))[1]
+        lsLines.append("\t".join([clean(sGroup), clean(entry.sName), clean(entry.sGesture), clean(entry.sDescription), str(iIndex)]))
+    sFolder = tempfile.gettempdir()
+    sArgument = os.path.join(sFolder, "HomerViewAlternateMenu.txt")
+    sAnswer = os.path.join(sFolder, "HomerViewAlternateMenu.xml")
+    try:
+        with open(sArgument, "w", encoding="utf-16") as fArgument:
+            fArgument.write("\n".join(lsLines))
+        if os.path.exists(sAnswer):
+            os.remove(sAnswer)
+    except Exception:
+        homerLog.exception("Alternate menu: the command list could not be written")
+        return False
+    homerLog.info(f"Alternate menu: {len(lOrdered)} commands handed to HomerView.exe")
+    try:
+        # The dialog may take the foreground: NVDA has the keyboard, so it lets the program it starts come in front.
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+    except Exception:
+        pass
+
+    def wait():
+        iExit = -1
+        try:
+            iExit = subprocess.run([sExe, "alternatemenu", sAnswer, "@" + sArgument],
+                                   cwd=os.path.dirname(sExe)).returncode
+        except Exception:
+            homerLog.exception("Alternate menu: HomerView.exe could not be started")
+        wx.CallAfter(finish, iExit)
+
+    def finish(iExit):
+        sValue, sError = _answerValues(sAnswer)
+        homerLog.info(f"Alternate menu: HomerView.exe answered {iExit}, value {sValue!r}, error {sError!r}")
+        if iExit != 0 or sError:
+            # Shown here instead, so the command list is never lost to a fault in the other program.
+            lSorted = sorted(lEntries, key=lambda entry: entry.sName.lower())
+            gui.mainFrame.prePopup()
+            try:
+                dialog = AlternateMenuDialog(lSorted)
+                iResult = dialog.ShowModal()
+                iSelection = dialog.listCommands.GetSelection()
+                dialog.Destroy()
+            finally:
+                gui.mainFrame.postPopup()
+            if iResult == wx.ID_OK and iSelection >= 0:
+                wx.CallLater(settleMilliseconds, runChosenCommand, lSorted[iSelection])
+            return
+        if not sValue.isdigit() or int(sValue) >= len(lOrdered):
+            homerLog.info("Alternate menu cancelled")
+            return
+        entry = lOrdered[int(sValue)]
+        homerLog.info(f"Alternate menu chose: {entry.sName}")
+        wx.CallLater(settleMilliseconds, runChosenCommand, entry)
+
+    threading.Thread(target=wait, name="HomerViewAlternateMenu", daemon=True).start()
+    return True
+
+
+def _answerValues(sPath):
+    """(value, error) from HomerView.exe's answer file: UTF-16 XML with a root holding value or error."""
+    import os
+    import xml.etree.ElementTree as ElementTree
+    try:
+        if not os.path.isfile(sPath):
+            return "", "no answer file"
+        with open(sPath, "rb") as fAnswer:
+            bData = fAnswer.read()
+        sText = bData.decode("utf-16") if bData[:2] in (b"\xff\xfe", b"\xfe\xff") else bData.decode("utf-8-sig")
+        oRoot = ElementTree.fromstring(sText)
+        return (oRoot.findtext("value") or "").strip(), (oRoot.findtext("error") or "").strip()
+    except Exception as oError:
+        homerLog.exception("Alternate menu: the answer could not be read")
+        return "", str(oError) or "unreadable answer"
 
 
 def runChosenCommand(entry):

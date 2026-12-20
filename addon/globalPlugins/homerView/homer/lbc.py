@@ -303,6 +303,8 @@ class ListSearch:
     """
 
     sTerm = ""
+    # What every Homer forward or backward search says when it finds nothing (kit 1.470.0), as C#'s Search.NoMatch.
+    sNoMatch = "No match"
 
     @staticmethod
     def items(listBox):
@@ -313,15 +315,21 @@ class ListSearch:
 
     @staticmethod
     def findFrom(listBox, iFrom, bForward, sNeedle):
-        """Return the index of the next match, wrapping, or minus one."""
+        """Return the index of the nearest match after (or before) iFrom, or minus one.
+
+        NO WRAPPING (kit 1.470.0, 20 December 2026, as the C# Lbc and Search.directionalOrder): a forward search looks
+        to the end and a backward one to the start, and neither goes round. iFrom of minus one is no selection, so
+        forward starts at the top and backward at the bottom."""
         lItems = ListSearch.items(listBox)
         if not lItems or not sNeedle:
             return -1
         sNeedle = sNeedle.lower()
         iCount = len(lItems)
-        iStep = 1 if bForward else -1
-        for iOffset in range(1, iCount + 1):
-            iIndex = (iFrom + iStep * iOffset) % iCount
+        if bForward:
+            lOrder = range(max(iFrom + 1, 0), iCount)
+        else:
+            lOrder = range(iCount - 1 if iFrom < 0 else min(iFrom - 1, iCount - 1), -1, -1)
+        for iIndex in lOrder:
             if sNeedle in lItems[iIndex].lower():
                 return iIndex
         return -1
@@ -359,7 +367,7 @@ class ListSearch:
         iFound = ListSearch.findFrom(
             listBox, iFrom if iFrom >= 0 else -1, bForward, ListSearch.sTerm)
         if iFound < 0:
-            sayModule.say("Not found")
+            sayModule.say(ListSearch.sNoMatch)
             return
         ListSearch.moveTo(listBox, iFound)
 
@@ -376,7 +384,7 @@ class ListSearch:
         iFound = ListSearch.findFrom(
             listBox, iFrom if iFrom >= 0 else -1, bForward, ListSearch.sTerm)
         if iFound < 0:
-            sayModule.say("Not found")
+            sayModule.say(ListSearch.sNoMatch)
             return
         ListSearch.moveTo(listBox, iFound)
 

@@ -5,7 +5,7 @@
     <link>Tutorials.htm</link>
     <description>Spoken walks through HomerView, the browser companion that does what a screen reader cannot. Ten walks, each under five minutes, in the order a new person meets them.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 29 Nov 2026 23:35:30 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 20 Dec 2026 08:58:45 +0000</lastBuildDate>
     <itunes:author>Jamal Mazrui</itunes:author>
     <itunes:explicit>false</itunes:explicit>
     <itunes:category text="Technology"/>
@@ -78,8 +78,8 @@
       <description>HomerView is open on a page with documents on it, such as an agency's publications. Full transcript: Tutorials.htm#0g-7-gather-files-from-a-page</description>
       <link>Tutorials.htm#0g-7-gather-files-from-a-page</link>
       <guid isPermaLink="false">homer-tutorial_7_gather_files_from_a_page</guid>
-      <enclosure url="tutorials/7_Gather_Files_from_a_Page.mp3" length="1231071" type="audio/mpeg"/>
-      <itunes:duration>00:02:58</itunes:duration>
+      <enclosure url="tutorials/7_Gather_Files_from_a_Page.mp3" length="1516206" type="audio/mpeg"/>
+      <itunes:duration>00:03:41</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
     <item>

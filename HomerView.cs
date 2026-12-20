@@ -685,6 +685,9 @@ namespace Homer
                     // one would refuse the cure along with the symptom.
                     && sCommand != "browsers" && sCommand != "setbrowser"
                     && sCommand != "settingsfile"
+                    // THE SUITE'S OWN DIALOGS NEED NO BROWSER (19 December 2026): the Alternate Menu is where somebody
+                    // finds Launch HomerView, and the tutorials are for somebody who has not started it yet.
+                    && sCommand != "alternatemenu" && sCommand != "playtutorials"
                     && !ReadPort())
                 {
                     Log("  no port file, so the browser is not running");
@@ -783,6 +786,12 @@ namespace Homer
                     // two names.
                     case "openpagefolder":
                         sResult = OpenPageFolder();
+                        break;
+                    case "alternatemenu":
+                        sResult = AlternateMenu(sArgument);
+                        break;
+                    case "playtutorials":
+                        sResult = PlayTutorials();
                         break;
                     case "showpagefolderinfiledir":
                         sResult = ShowPageFolderInFileDir();
@@ -4787,6 +4796,93 @@ namespace Homer
                 Log("  the folder could not be opened: " + oError.Message);
                 return "{\"error\":" + Quote("That folder could not be opened.") + "}";
             }
+        }
+
+        // THE ALTERNATE MENU IS THE SUITE'S OWN DIALOG (19 December 2026, Jamal: "I wonder if the alternate-menu should
+        // be replaced by an Lbc-based dialog from HomerView.exe, generated dynamically, so that it has all the current
+        // context, but also adds the capabilities of the alternate-menu in the other suite apps, such as filtering and
+        // ordering"). DbDo, EdSharp and FileDir show SuiteCommands.showAlternateMenu from the kit; so does this, so
+        // Alt+F10 is one dialog in all four: Control+F filters, Control+J jumps, F3 repeats, Menu order, Name order and
+        // Key order rearrange it, and Shift+F1 on a command says its passage from HomerView's guide.
+        //
+        // THE SCREEN READER SAYS WHAT APPLIES NOW. JAWS and NVDA each know whether a page is in front, so each writes
+        // the commands that apply at this moment and hands them over as the argument, one to a line, fields separated
+        // by a tab: the menu group, the name, the keys, the description, and the name of the script that runs it. The
+        // answer is that script name, or "" when the dialog was cancelled, and the screen reader runs it once focus is
+        // back on the page, so the command acts where the person was.
+        // THE FIRST ShowWindow OF A PROCESS OBEYS WHOEVER STARTED IT (19 December 2026). The JAWS scripts start this
+        // program with a hidden window style, as they must, and Windows applies that style to the first window this
+        // process shows -- which would be the Alternate Menu or the Homer Player, shown hidden and silent. A throwaway
+        // window takes that first call, so the dialogs that follow show as they ask to.
+        private static void SpendStartupShowStyle()
+        {
+            try
+            {
+                using (var oThrowaway = new System.Windows.Forms.Form())
+                    ShowWindow(oThrowaway.Handle, 0);
+            }
+            catch (Exception oError)
+            {
+                Log("  the startup window style could not be spent: " + oError.Message);
+            }
+        }
+
+        private static string AlternateMenu(string sTable)
+        {
+            var lEntries = new List<Homer.AlternateEntry>();
+            // Records end at a newline (NVDA) or at character 7 (JAWS, whose menu table already separates its rows
+            // that way). JAWS sends its own three fields -- "Name, Description. (Keys)", the script, and where it
+            // applies -- and they are taken apart here, so the scripts hand over the very rows they show today.
+            foreach (string sLine in (sTable ?? "").Replace("\r\n", "\n").Replace('\a', '\n').Split('\n'))
+            {
+                string[] aFields = sLine.Split('\t');
+                var oEntry = new Homer.AlternateEntry();
+                if (aFields.Length >= 5 && aFields[1].Trim() != "")
+                {
+                    oEntry.sMenu = aFields[0].Trim();
+                    oEntry.sName = aFields[1].Trim();
+                    oEntry.sKeys = aFields[2].Trim();
+                    oEntry.sSummary = aFields[3].Trim();
+                    oEntry.oItem = aFields[4].Trim();
+                }
+                else if (aFields.Length >= 2 && aFields[0].Trim() != "" && aFields[1].Trim() != "")
+                {
+                    string sLabel = aFields[0].Trim();
+                    Match oKeys = Regex.Match(sLabel, @"\s*\(([^()]*)\)\s*$");
+                    if (oKeys.Success)
+                    {
+                        oEntry.sKeys = oKeys.Groups[1].Value.Trim();
+                        sLabel = sLabel.Substring(0, oKeys.Index);
+                    }
+                    int iComma = sLabel.IndexOf(", ");
+                    oEntry.sName = (iComma > 0 ? sLabel.Substring(0, iComma) : sLabel).Trim();
+                    oEntry.sSummary = iComma > 0 ? sLabel.Substring(iComma + 2).Trim() : "";
+                    oEntry.oItem = aFields[1].Trim();
+                }
+                else
+                    continue;
+                lEntries.Add(oEntry);
+            }
+            Log("  Alternate Menu: " + lEntries.Count + " commands offered");
+            SpendStartupShowStyle();
+            if (lEntries.Count == 0)
+                return "{\"error\":" + Quote("No commands were handed to the Alternate Menu.") + "}";
+            Homer.AlternateEntry oChosen = Homer.SuiteCommands.showAlternateMenu(null, lEntries);
+            string sScript = oChosen == null ? "" : (oChosen.oItem as string ?? "");
+            Log("  Alternate Menu chose: " + (oChosen == null ? "nothing (cancelled)" : oChosen.sName + ", which runs " + sScript));
+            return "{\"value\":" + Quote(sScript) + "}";
+        }
+
+        // PLAY TUTORIALS, ALT+F12, AS IN EVERY HOMER APP (19 December 2026): the walks shipped in help\tutorials open
+        // in the Homer Player, paused on the first walk, through the same kit method DbDo, EdSharp and FileDir call.
+        private static string PlayTutorials()
+        {
+            string sHelp = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "help");
+            Log("  tutorials from " + sHelp);
+            SpendStartupShowStyle();
+            if (!Homer.MediaPlayer.playTutorials(null, "HomerView", sHelp))
+                return "{\"error\":" + Quote("The tutorials are not installed. They belong in " + Path.Combine(sHelp, "tutorials") + ".") + "}";
+            return "{\"value\":\"\"}";
         }
 
         // HANDING THE PAGE TO ANOTHER HOMER APP (17 November 2026), the JAWS half of NVDA's Page Folder in FileDir

@@ -119,10 +119,10 @@ rem THE KIT'S CONVERSION IS COMPILED IN (26 October 2026). HomerView found Pando
 rem stopped its release, since every Homer app converts with the kit's Conversion. These are the classes the kit's own
 rem build compiles together as the conversion set: everything Conversion needs, and Quality, which judges what it makes.
 set "homerSources="
-for %%M in (Conversion ConversionMedia ConversionPage Elevate Inix KeyName Lbc Log Media Paths Quality Say Table Util Voice Web) do (
+for %%M in (Conversion ConversionMedia ConversionPage Elevate Inix KeyMap KeyName Lbc Log Mdi Media MediaPlayer Mpv Paths Quality Say Table Util Voice Web) do (
   if defined homerSources (set "homerSources=!homerSources!;!homerDev!\exec\CSharp\%%M.cs") else (set "homerSources=!homerDev!\exec\CSharp\%%M.cs")
 )
-for %%F in (Conversion ConversionMedia ConversionPage Elevate Inix KeyName Lbc Log Media Paths Quality Say Table Util Voice Web) do (
+for %%F in (Conversion ConversionMedia ConversionPage Elevate Inix KeyMap KeyName Lbc Log Mdi Media MediaPlayer Mpv Paths Quality Say Table Util Voice Web) do (
   set "sOne=!homerDev!\exec\CSharp\%%F.cs"
   if not exist "!sOne!" (
     echo The kit at !homerDev! has no %%F.cs, and HomerView.cs calls into it.
@@ -131,6 +131,10 @@ for %%F in (Conversion ConversionMedia ConversionPage Elevate Inix KeyName Lbc L
   )
 )
 echo Kit sources: !homerSources!>> "%log%"
+
+rem THE SUITE'S ALTERNATE MENU AND PLAYER (19 December 2026): Alt+F10 is the kit's SuiteCommands.showAlternateMenu,
+rem in Mdi.cs, and Alt+F12 the kit's Homer Player, in MediaPlayer.cs, as in DbDo, EdSharp and FileDir. Mdi.cs also
+rem needs KeyMap.cs, and MediaPlayer.cs needs Mpv.cs; nothing else of theirs runs here.
 
 rem ---- copies of the kit classes this app used to carry: gone --------
 for %%F in (homer\Inix.cs homer\Web.cs homer\Keys.cs) do (

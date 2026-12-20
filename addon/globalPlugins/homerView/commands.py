@@ -94,14 +94,15 @@ lCommands = [
      "Open the history of HomerView's changes, newest first."),
     ("showAbout", "About HomerView", ["kb:alt+f1"],
      "Display version and release date, and where HomerView keeps its files."),
-    ("openDeveloperNotes", "Developer Notes", [],
-     "Open the notes on how HomerView is built and why."),
+    ("openDeveloperNotes", "Developer Guide", [],
+     "Open the guide for developers."),
     ("openHotkeyDocument", "Hotkeys", [],
      "Open the list of every command and key."),
-    ("openAnnouncement", "Project Announcement", [],
-     "Open the short description of HomerView, for passing on to somebody who has "
-     "not met it."),
-    ("logToClipboard", "Copy Log", ["kb:alt+shift+l"],
+    ("openAnnouncement", "Announcement", [],
+     "Open the announcement of this version."),
+    ("playTutorials", "Play Tutorials", ["kb:alt+f12"],
+     "Play the spoken tutorials."),
+    ("logToClipboard", "Copy Log", ["kb:control+f12", "kb:alt+shift+l"],
      "Copy the session log to the clipboard as a file."),
     ("openLog", "Session Log", ["kb:control+shift+l"],
      "Open a copy of this session's log, for working out what went wrong."),
@@ -269,9 +270,9 @@ lCommands = [
     ("openSavedPageInEdSharp", "Open Saved Page in EdSharp", [],
      "Open a copy of this page that was saved or extracted earlier in EdSharp, to read or edit it as text. With none "
      "saved, it offers to save the page or extract its main content first."),
-    ("showPageFolderInFileDir", "Page Folder in FileDir", [],
+    ("showPageFolderInFileDir", "Page Folder in FileDir", ["kb:control+shift+\\"],
      "Open this page's folder in FileDir, to work with what was saved from it, as Page Folder opens it in Explorer."),
-    ("openPageFolder", "Page Folder", ["kb:alt+shift+f"],
+    ("openPageFolder", "Page Folder", ["kb:alt+shift+f", "kb:alt+\\"],
      "Open this page's folder in File Explorer, to browse what was saved from it. "
      "Nothing is created: if nothing has been saved from this page, it says so. "
      "Alt+Shift+F, beside Alt+Shift+W which fills the folder."),
@@ -298,13 +299,13 @@ lCommands = [
      "works anywhere because a dialog is what has the focus."),
 
     # --- The window and its tabs ---------------------------------------------
-    ("chooseTab", "Tab List", ["kb:f4"],
-     "List the HomerView tabs and switches to the one you choose. F4 is the Homer "
+    ("chooseTab", "Current Windows", ["kb:f4"],
+     "Switch to a window you pick from the list. F4 is the Homer "
      "window list, and Edge has two other keys for what F4 does there."),
-    ("sayTabs", "Tab Names", ["kb:shift+f4"],
-     "Say the names of the open tabs without moving the keyboard anywhere."),
-    ("closeOtherTabs", "Tab Close Others", ["kb:control+shift+f4"],
-     "Close every tab but the one you are reading. Control+F4 closes one tab, so "
+    ("sayTabs", "Say Windows Open", ["kb:shift+f4"],
+     "Say how many windows are open, and their titles."),
+    ("closeOtherTabs", "Close All but Current Window", ["kb:control+shift+f4"],
+     "Close every window but the current one. Control+F4 closes one tab, so "
      "Control+Shift+F4 closes the rest."),
 
     # --- No speech keys (10 November 2026, Jamal's ruling): every message is chosen and short, and the screen
@@ -354,7 +355,7 @@ lGroups = [
         "launchHomerView", "alternateMenu", "hotkeySummary"]),
     ("Reading the documentation", [
         "showHelp", "openQuickStart", "showHistory", "showAbout",
-        "openDeveloperNotes", "openHotkeyDocument", "openAnnouncement", "openLog",
+        "openDeveloperNotes", "openHotkeyDocument", "openAnnouncement", "playTutorials", "openLog",
         "logToClipboard"]),
     ("Moving through a page", [
         "moveToMainContent", "proxyMainContent", "nextSentence", "priorSentence",

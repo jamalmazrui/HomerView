@@ -1896,6 +1896,35 @@ def openSavedPageInEdSharp(pathCopy):
     return bOk
 
 
+def playTutorials():
+    """PLAY TUTORIALS, ALT+F12 (19 December 2026), as in DbDo, EdSharp and FileDir: HomerView.exe opens the shipped
+    walks in the kit's Homer Player, the same player and the same kit method the other Homer apps use. The program is
+    waited for on a thread of its own, since the player stays open while the walks play."""
+    import os, subprocess, threading
+    from .homer.conversion import homerProgram
+
+    sExe = homerProgram("HomerView")
+    if not sExe:
+        # Translators: Reported when HomerView.exe, which plays the tutorials, is not installed.
+        ui.message(_("HomerView's program is not installed, so the tutorials cannot be played. Run HomerView's installer."))
+        return
+    homerLog.info(f"Play Tutorials through {sExe}")
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+    except Exception:
+        pass
+
+    def wait():
+        try:
+            iExit = subprocess.run([sExe, "playtutorials"], cwd=os.path.dirname(sExe)).returncode
+            homerLog.info(f"Play Tutorials: HomerView.exe answered {iExit}")
+        except Exception:
+            homerLog.exception("Play Tutorials: HomerView.exe could not be started")
+
+    threading.Thread(target=wait, name="HomerViewTutorials", daemon=True).start()
+
+
 def sayTabs():
     """Say the names of the open tabs, without opening anything."""
     from .service import service

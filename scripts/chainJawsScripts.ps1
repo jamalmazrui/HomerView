@@ -495,7 +495,8 @@ $lCommonKeys = @(
     # Alt+Shift+E here, is offered by Check Accessibility, as on NVDA.
     "Alt+Shift+E=hVOpenSettings",
     # HOTKEY SUMMARY HAS NO KEY (24 November 2026), as in every Homer app; the Alternate Menu runs it by name.
-    "Alt+Shift+L=hVCopyLogToClipboard",
+    # COPY LOG ON CONTROL+F12 (19 December 2026), the key every Homer app uses for it; it was Alt+Shift+L.
+    "Control+F12=hVCopyLogToClipboard",
     "Alt+Shift+R=hVSayDiagnostics"
 )
 
@@ -642,7 +643,14 @@ $lPageKeys = @(
     "Control+Shift+E=hVExtractByPattern",
     "Control+Shift+Y=hVYieldByPattern",
     "Control+Shift+F1=hVShowHistory",
+    # THE HOMER SUITE'S KEYS (19 December 2026): F4 Current Windows and Control+Shift+F4 Close All but Current
+    # Window, as with NVDA; Alt+F12 Play Tutorials and Control+Shift+Backslash the page folder in FileDir, as in
+    # every Homer app.
     "Shift+F4=hVSayTabNames",
+    "F4=hVListTabs",
+    "Control+Shift+F4=hVTabCloseOthers",
+    "Alt+F12=hVPlayTutorials",
+    "Control+Shift+Backslash=hVShowPageFolderInFileDir",
     "Shift+F9=hVExtractMainContent",
     "Alt+Apostrophe=hVSayClipboard",
     "Alt+C=hVCopyAppend",

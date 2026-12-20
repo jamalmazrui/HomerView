@@ -737,6 +737,13 @@ class HomerViewBuffer:
     def script_closeOtherTabs(self, gesture):
         self.runSafely("closeOtherTabs", homerCommands.closeOtherTabs)
 
+    @script(
+        description=_("Play the spoken tutorials."),
+        category="HomerView",
+    )
+    def script_playTutorials(self, gesture):
+        self.runSafely("playTutorials", homerCommands.playTutorials)
+
     @script(description=_("Describes how the page is laid out, including what a sighted person can see that your reading order never mentions. E for Explore; Y is a second key because NVDA leaves it free."), category="HomerView")
     def script_explorePage(self, gesture):
         self.runSafely("explorePage", lambda: homerCommands.explorePageFromBuffer())
